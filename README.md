@@ -2,7 +2,7 @@
 
 **Wharf gives every customer of a business their own Stellar deposit address on a single Soroban contract, using Protocol 30's muxed contract addresses (CAP-84, the `W…` strkey). Deposits become an on-chain customer ledger with guard rails: a credit must be backed by tokens the contract really holds, each deposit can be credited only once, and payouts are capped per token per day.**
 
-**Live demo (testnet, read-only, no install): https://gillardlogan.github.io/wharf-stellar/** · [90-second video](docs/wharf-demo.mp4) · [testnet evidence](docs/TESTNET_EVIDENCE.md)
+**Live demo (testnet, read-only, no install): https://gillardlogan.github.io/wharf-stellar/** · [90-second video](docs/wharf-demo.mp4) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [security note](SECURITY.md)
 
 ![Wharf live demo: typing customer IDs gives each one its own W address on the same contract](docs/wharf-demo.gif)
 
@@ -69,14 +69,14 @@ The invariant `held = owed + unattributed` (so `held ≥ owed`) is shown live in
 - **Watcher** (`app/src/watcher.js`): reads SAC transfer events for several tokens, credits from `to_muxed_id`, scans in RPC-sized windows, survives restarts and lost state (the contract's `ref_used` check), recovers from an expired cursor.
 - **Live site and console** (`app/ui` → `app/site`): one front end. Hosted, it reads contract views over RPC (so it doesn't depend on event history). Under `npm start` it becomes the operator console: simulate deposits, payouts, CSV batches, internal moves, one-click refunds, deposit feed.
 - **Two tokens**: XLM and **TESTUSD**, a self-issued testnet asset wrapped as a Stellar Asset Contract (a stand-in for a stablecoin; it has no value). Each has its own daily limit.
-- **Scripts**: `npm run setup` (fresh keys, two Wharfs, the demo token), `npm run demo` (the whole story; re-runnable, it first reconciles anything an interrupted run left behind), `npm run add-token`.
+- **Scripts**: `npm run setup` (fresh keys, two Wharfs, the demo token), `npm run demo` (the whole story; re-runnable, it first reconciles anything an interrupted run left behind), `npm run add-token`, `npm run refresh` (fresh activity on an existing deployment, same contract IDs).
 
 **Not done, or limited**
 
 - The hosted site is **read-only**. Sending a deposit from your own browser wallet isn't wired yet; use any wallet that supports W addresses, or the local console.
 - The console signs with **testnet keys from `app/.env`**; there is no wallet or multisig signing for operator actions yet.
 - The watcher keeps its own state in `app/data/*.json`. RPC only serves about 7 days of events, so production would pair it with an indexer (the contract's `ref_used` check already makes catch-up safe).
-- The live site's "Contract activity" list shows only what the RPC still retains (about 7 days). Balances and limits never depend on it.
+- The live site's "Contract activity" list shows only what the RPC still retains (about 7 days). Balances and limits never depend on it. `npm run refresh` adds fresh activity shortly before judging, without changing the contracts.
 - Customer registry is an allow-list (`KNOWN_CUSTOMERS`). Not audited. Testnet only.
 
 ## How to run

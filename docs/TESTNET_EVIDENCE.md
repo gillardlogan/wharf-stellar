@@ -113,3 +113,16 @@ A fresh `git clone` of commit `2667218` ran `npm ci`, `npm test` and `npm run se
 | Run 2: 30 TESTUSD payout to a G account | [8c73682112…](https://stellar.expert/explorer/testnet/tx/8c736821128b63c78758c6fd3c7aede356ba887624c437ec1927542800efd32c) |
 | Run 2: XLM has its own limit, 2 XLM payout succeeds after TESTUSD hit its limit | [6581c05704…](https://stellar.expert/explorer/testnet/tx/6581c05704e1ef0d234e97983d937766dedef5037ad494ff20961a4a2b8a4605) |
 
+
+## Activity refresh with `npm run refresh` (15 Dec 2026, about 14:26 NZDT)
+
+`npm run refresh` adds fresh activity to the reference merchant Wharf without redeploying, so the contract IDs stay the same. For each token, customer 1001 deposits 1, the watcher credits it, and 1 is paid back to the payer. Customer balances and books end where they started (XLM 36.5 = 36.5, TESTUSD 80.5 = 80.5; customer 1001 stays at 19 XLM and 46 TESTUSD).
+
+| What | Tx |
+|---|---|
+| 1001 deposits 1 XLM | [d193004194…](https://stellar.expert/explorer/testnet/tx/d19300419483a97178636f0443b6dd892413e920305aa54cab72711fc6741c8e) |
+| Watcher credits 1001 (+1 XLM) | [ee999218c3…](https://stellar.expert/explorer/testnet/tx/ee999218c3b5256e62a93b5a68a372fda24f9fc07e5f252e7bacde6517f86fa0) |
+| Pay 1 XLM from 1001 back to the payer | [64369d9d40…](https://stellar.expert/explorer/testnet/tx/64369d9d409bf0bc913a7699c28a7dc728652412c1e63998d59e25541007c9ea) |
+| 1001 deposits 1 TESTUSD | [70035b53e8…](https://stellar.expert/explorer/testnet/tx/70035b53e83101bab81d4be6aa97c17a9fa8474293102aba01c2fd740cead586) |
+| Watcher credits 1001 (+1 TESTUSD) | [fe0eb0a7cf…](https://stellar.expert/explorer/testnet/tx/fe0eb0a7cfde4bfa8f6c1fd981369e1b38d57e94965dda0a695748ec8601ecbb) |
+| Pay 1 TESTUSD from 1001 back to the payer | [d345b7fcbb…](https://stellar.expert/explorer/testnet/tx/d345b7fcbbc14edb367221814d564ac8e4bd66db41c0736062c6a6a17265b763) |
