@@ -30,7 +30,7 @@ export function createApi(ctx) {
 
   function customerIds() {
     const ids = new Set(known || []);
-    for (const dep of Object.values(store.data.deposits)) if (dep.customer) ids.add(dep.customer);
+    for (const dep of Object.values(store.data.deposits)) if (dep.customer && dep.status === "credited") ids.add(dep.customer);
     for (const ev of store.data.events) {
       if (["credited", "paid_out"].includes(ev.name)) ids.add(ev.topics[0]);
       if (ev.name === "moved") ev.topics.slice(0, 2).forEach((t) => ids.add(t));

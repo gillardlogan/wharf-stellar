@@ -104,6 +104,7 @@ async function refresh({ quiet = false } = {}) {
   try {
     ui.state = await ui.source.state(ui.wharf, ui.token.id);
     render();
+    if (/^\d+$/.test($("cid").value.trim())) lookupBalance($("cid").value.trim());
     if ($("banner").classList.contains("bad")) setModeBanner();
   } catch (e) {
     if (!quiet || !ui.state) {
