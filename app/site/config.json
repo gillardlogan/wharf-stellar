@@ -42,6 +42,10 @@
       "what": "Watcher credits customer 1001 on-chain (+12 XLM)"
     },
     {
+      "tx": "82ca08b0ec86be3f707f404fa77477a0aabd5f818103b030fb98e2167eaaff59",
+      "what": "Customer 1002 pays 2 XLM by calling deposit(): moved and credited in one transaction, no attester"
+    },
+    {
       "tx": "1302a7a4670c7b9b78b50712013a249ce7d5c85baffb316743dbce0e52f607c0",
       "what": "One atomic batch pays an exchange user (M…) and the partner's customer 55 (W…)"
     },

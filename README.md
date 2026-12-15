@@ -44,6 +44,7 @@ Exchanges, payment processors, payroll apps and merchants hold funds for many cu
 
 1. A customer sends any Stellar Asset Contract token to their `W…` address. The funds land in the Wharf contract; the transfer event carries `to_muxed_id`.
 2. The **watcher** (`app/src/watcher.js`) reads those events and calls `credit(customer, token, amount, ref)`, where `ref` is derived from the event ID.
+   **Or skip the watcher:** a contract-aware wallet or app calls `deposit(from, customer, token, amount)`, and Wharf moves the tokens and credits the customer in the same transaction. No attester, nothing to trust off-chain.
 3. The contract accepts the credit only if it is **backed** (owed + amount ≤ tokens held) and the reference is **new**.
 4. The **operator** pays customers out to any G, M, C or W address, singly or in atomic batches of up to 25, within a **per-token daily limit**. Deposits to unknown IDs can only be **refunded** to their sender, from the unattributed surplus, never from customer balances.
 
@@ -54,6 +55,7 @@ A Soroban contract **cannot read events**, so something off-chain has to say "de
 | Risk | What Wharf enforces on-chain |
 |---|---|
 | Attester credits money that never arrived | **Rejected (`Unbacked`)**: total owed can never exceed the tokens the contract holds. |
+| Attester is down, slow or untrusted | Payers can use **`deposit()`**, which credits in the same transaction with no attester at all. |
 | Attester or a restart credits the same deposit twice | **Rejected (`RefAlreadyUsed`)**: every credit names a 32-byte deposit reference, usable once. |
 | Operator key stolen | Outflows capped by a **per-token daily limit** (`DailyLimitExceeded`); admin can **pause**. |
 | Customer uses a wrong or unknown ID | Deposit stays **unattributed** and can be **refunded** (`refund_unattributed`), which also burns its reference. Customer balances can never fund a refund. |
@@ -65,11 +67,11 @@ The invariant `held = owed + unattributed` (so `held ≥ owed`) is shown live in
 
 **Working on testnet**
 
-- **Contract** (`contracts/wharf`, Rust, soroban-sdk 30.0.0): roles (admin, operator, attester), backed and single-use `credit`, `payout` and atomic `batch_payout` to G/M/C/W, `move_balance`, `refund_unattributed`, per-token daily limits, pause, upgrade, views and typed events. Token-agnostic: any SAC or SEP-41 token.
+- **Contract** (`contracts/wharf`, Rust, soroban-sdk 30.0.0): roles (admin, operator, attester), backed and single-use `credit`, trustless `deposit` (pay and credit in one call, no attester), `payout` and atomic `batch_payout` to G/M/C/W, `move_balance`, `refund_unattributed`, per-token daily limits, pause, upgrade, views and typed events. Token-agnostic: any SAC or SEP-41 token.
 - **Watcher** (`app/src/watcher.js`): reads SAC transfer events for several tokens, credits from `to_muxed_id`, scans in RPC-sized windows, survives restarts and lost state (the contract's `ref_used` check), recovers from an expired cursor.
 - **Live site and console** (`app/ui` → `app/site`): one front end. Hosted, it reads contract views over RPC (so it doesn't depend on event history). Under `npm start` it becomes the operator console: simulate deposits, payouts, CSV batches, internal moves, one-click refunds, deposit feed.
 - **Two tokens**: XLM and **TESTUSD**, a self-issued testnet asset wrapped as a Stellar Asset Contract (a stand-in for a stablecoin; it has no value). Each has its own daily limit.
-- **Scripts**: `npm run setup` (fresh keys, two Wharfs, the demo token), `npm run demo` (the whole story; re-runnable, it first reconciles anything an interrupted run left behind), `npm run add-token`, `npm run refresh` (fresh activity on an existing deployment, same contract IDs).
+- **Scripts**: `npm run setup` (fresh keys, two Wharfs, the demo token), `npm run demo` (the whole story; re-runnable, it first reconciles anything an interrupted run left behind), `npm run add-token`, `npm run refresh` (fresh activity on an existing deployment, same contract IDs), `npm run upgrade` (upgrade the deployed contracts to the committed wasm).
 
 **Not done, or limited**
 
@@ -86,7 +88,7 @@ Requirements: **Node 22.12+**. To rebuild or test the contract: **Rust 1.91 or n
 ```bash
 cd app
 npm install
-npm test            # 32 offline tests: API, watcher, UI renderers, addresses, amounts
+npm test            # 33 offline tests: API, watcher, UI renderers, addresses, amounts
 npm run setup       # fresh testnet keys, 2 Wharf contracts, TESTUSD → app/.env
 npm run demo        # the whole story on-chain, every tx hash printed (safe to run again)
 npm start           # console at http://127.0.0.1:8787
@@ -96,11 +98,11 @@ npm run build       # rebuild the static site into app/site
 Contract:
 
 ```bash
-cargo test                  # 18 tests: 17 unit tests + a randomised invariant test
+cargo test                  # 22 tests: 21 unit tests + a randomised invariant test
 stellar contract build      # stellar-cli 30.x; output target/wasm32v1-none/release/wharf.wasm
 ```
 
-The committed `app/wasm/wharf.wasm` has sha256 `98abb960e16517ba8caa128d3c9ca814b7ca9e55ec45cbe1954403ac2cc2a473`, which is also the on-chain wasm hash of the deployments below. Rebuilding with the pinned toolchain gives the same hash.
+The committed `app/wasm/wharf.wasm` has sha256 `6c3a38d5a804b1ed6d8616371e81b30a2b9bcbe3d6f01c3c8a8a7de60de39baa`, which is also the on-chain wasm hash of the reference deployments below (upgraded in place on 15 Dec 2026 to add `deposit()` with `npm run upgrade`). Rebuilding with the pinned toolchain gives the same hash.
 
 Environment variables are listed in [`app/.env.example`](app/.env.example). `npm run setup` writes them all; the secrets are throwaway testnet keys, and `app/.env` is git-ignored. For a read-only console, set only `WHARF_ID`.
 

@@ -126,3 +126,18 @@ A fresh `git clone` of commit `2667218` ran `npm ci`, `npm test` and `npm run se
 | 1001 deposits 1 TESTUSD | [70035b53e8…](https://stellar.expert/explorer/testnet/tx/70035b53e83101bab81d4be6aa97c17a9fa8474293102aba01c2fd740cead586) |
 | Watcher credits 1001 (+1 TESTUSD) | [fe0eb0a7cf…](https://stellar.expert/explorer/testnet/tx/fe0eb0a7cfde4bfa8f6c1fd981369e1b38d57e94965dda0a695748ec8601ecbb) |
 | Pay 1 TESTUSD from 1001 back to the payer | [d345b7fcbb…](https://stellar.expert/explorer/testnet/tx/d345b7fcbbc14edb367221814d564ac8e4bd66db41c0736062c6a6a17265b763) |
+
+## Trustless deposit(): upgrade and first payments (15 Dec 2026, about 14:39–14:45 NZDT)
+
+The reference contracts were upgraded in place with `npm run upgrade` to wasm `6c3a38d5a804b1ed6d8616371e81b30a2b9bcbe3d6f01c3c8a8a7de60de39baa`, which adds `deposit(from, customer, token, amount)`. Contract IDs, balances and history are unchanged. The script read back each contract's on-chain wasm after the upgrade, and both report the new hash.
+
+| What it proves | Tx |
+|---|---|
+| Upload the new wasm | [04830bec78…](https://stellar.expert/explorer/testnet/tx/04830bec7850e280008fc25da1cbcee65873b171f7d3de80ed5491664c7ad133) |
+| Admin upgrades the merchant Wharf (same ID, same state) | [0c5670852b…](https://stellar.expert/explorer/testnet/tx/0c5670852b17e892da969446e648ca4c2fe94cbdc8dcbfc314520964082e2fa4) |
+| Admin upgrades the partner Wharf | [3ace05fab7…](https://stellar.expert/explorer/testnet/tx/3ace05fab7ad465fb585ab9888c6e65529fede65c992ac539740be071b256198) |
+| Customer 1002 pays 2 XLM by calling `deposit()`: tokens moved and 1002 credited (11 → 13 XLM) in one transaction signed only by the payer, no attester | [82ca08b0ec…](https://stellar.expert/explorer/testnet/tx/82ca08b0ec86be3f707f404fa77477a0aabd5f818103b030fb98e2167eaaff59) |
+| Same for 5 TESTUSD (1002: 17 → 22 TESTUSD); books stay at held = owed, surplus 0 | [3596db4031…](https://stellar.expert/explorer/testnet/tx/3596db40316e793da5690d51f59116ca0142dc66772901c39c5bcc88f6b99979) |
+| `npm run demo` step 3b on the upgraded contract: 1003 pays 2 XLM through `deposit()` (9.5 → 11.5 XLM). The demo ended with XLM held 50.5 = owed 50.5 and TESTUSD 125.5 = 125.5, unattributed 0, exit code 0 | [a3879e9ac7…](https://stellar.expert/explorer/testnet/tx/a3879e9ac7695c3e85fac8bf53e55056781f2728a549fefddf00adfa4aa08df4) |
+
+The watcher saw both payments as a transfer with no `to_muxed_id` plus Wharf's `deposited` event in the same transaction, and recorded them as "Paid via contract". It didn't credit them or leave them as unattributed.
