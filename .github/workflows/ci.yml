@@ -38,6 +38,10 @@ jobs:
       - run: npm ci
       - name: Offline tests (API, watcher, UI renderers, addresses)
         run: npm test
+      - name: Browser smoke test (headless Chromium, stubbed RPC)
+        run: |
+          npx playwright-core install --with-deps --only-shell chromium
+          npm run test:e2e
       - name: Committed site bundle is up to date
         run: |
           npm run build
