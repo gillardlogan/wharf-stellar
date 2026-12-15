@@ -2,6 +2,16 @@
 
 **Wharf gives every customer of a business their own Stellar deposit address on a single Soroban contract, using Protocol 30's muxed contract addresses (CAP-84, the `W…` strkey). Deposits become an on-chain customer ledger with guard rails: a credit must be backed by tokens the contract really holds, each deposit can be credited only once, and payouts are capped per token per day.**
 
+> "[A] smart account that holds customer balances has no way to tell incoming payments apart, which has meant one contract per customer. That works for ten customers. It doesn't work for a million."
+> — Stellar, [Introducing Bell: Protocol 30 on Stellar](https://stellar.org/blog/developers/introducing-bell-protocol-30-on-stellar)
+
+Wharf is built for the businesses that line describes: **exchanges, custodians and anchors that hold pooled customer funds**. Two more lines from Stellar's docs set out what they are stuck with today:
+
+- Payments from smart-wallet (contract) accounts can't carry a memo: "This kind of transaction doesn’t allow for the ‘memo’ field to be used" ([Sending and receiving with contract accounts](https://developers.stellar.org/docs/build/guides/transactions/send-and-receive-c-accounts)).
+- A pooled account gives up the ledger's guarantees: "You can no longer rely on the Stellar ledger to accumulate value, handle errors and atomicity, or manage transactions on an account-by-account basis" ([Pooled accounts: muxed accounts and memos](https://developers.stellar.org/docs/build/guides/transactions/pooled-accounts-muxed-accounts-memos)).
+
+Wharf puts the per-customer ledger back on-chain, in one contract, with one free W address per customer.
+
 **Live demo (testnet, no install, pay a customer from your browser): https://gillardlogan.github.io/wharf-stellar/** · [90-second video](docs/wharf-demo.mp4) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [security note](SECURITY.md)
 
 ![Wharf live demo: typing customer IDs gives each one its own W address on the same contract](docs/wharf-demo.gif)
@@ -35,9 +45,32 @@ Exchanges, payment processors, payroll apps and merchants hold funds for many cu
 
 ## Who it's for
 
-- **Exchanges and custodians**: per-user deposit addresses without memos, held by a contract with on-chain limits.
+- **Exchanges, custodians and anchors** (the main user): per-user deposit addresses without memos, held by a contract with on-chain limits.
 - **Payment processors, merchants and invoicing apps**: one address per customer or per invoice, any Stellar asset.
 - **Payroll and payout platforms**: one atomic batch can pay exchange users (`M…`) and other businesses' customers (`W…`).
+
+**A worked example.** An exchange has 100,000 customers depositing USDC.
+- *One classic account per customer:* each account must keep "a minimum balance of two base reserves (currently 1 XLM)", plus another base reserve (0.5 XLM) for its USDC trustline ([Lumens: minimum balance](https://developers.stellar.org/docs/learn/fundamentals/lumens)). That is 1.5 XLM × 100,000 = **150,000 XLM locked** in reserves, and 100,000 keys to manage.
+- *One pooled account plus memos:* no reserves, but every forgotten memo is a support ticket, smart-wallet senders can't add a memo at all, and the split of the pool lives only in the exchange's database.
+- *Wharf:* one contract. Customer 48213's address is `depositAddress(contractId, 48213n)`, computed offline, with nothing to create or fund. Each customer balance is one entry in the contract's storage (it pays normal Soroban storage rent), and anyone can check `held = owed + unattributed` for every token.
+
+## How Wharf compares
+
+At least eight other Full Orbit entries use W addresses, and the hackathon's own ideas list suggests the idea, so what matters is what each one does with it. This table comes from reading each public repository on 15 Dec 2026 (commit in brackets). A dash means we did not find it in that repo's contract or README. Corrections are welcome.
+
+| Entry | A W address is per | Pay by contract call | Plain W transfers booked on-chain | Per-customer balances in the contract | Hosted demo | Rust tests | Stands out for |
+|---|---|---|---|---|---|---|---|
+| **Wharf** | customer | `deposit()` | `credit()` by the keeper; contract checks it is backed and not already credited | yes, any token | yes: pay from a browser wallet, keeper credits within about a minute | 22 | daily payout limits, unattributed money refundable only from surplus, atomic batch payouts to M and W |
+| [Inlet](https://github.com/nurettebayosa/inlet) (7d28b90) | invoice (one vault per freelancer) | `pay()` | `record_external()` by the owner; checks the vault holds the unbooked amount | per invoice | yes (passkey sign-up, /try split screen) | 27 | freelancer invoicing, passkeys and sponsored fees, receipts |
+| [Doorbell](https://github.com/Xclusivkhodes/doorbell) (499f010) | sub-account | `deposit()` | `credit()` by allow-listed keepers, with quarantine | yes | yes (dashboard, pay page, 5-minute keeper) | 60 | per-customer rules (save, split, lock, sweep), owner withdrawals, ML-DSA-65 recovery key |
+| [MuxPay](https://github.com/memekt511-a11y/muxpay) (f1bf438) | customer | `deposit()` | `credit_external()` by the operator | yes | – | 10 | customer-owner `withdraw()`, `reconcile()` |
+| [Counterfoil](https://github.com/promptbiblejp/counterfoil) (9157a57) | invoice | – | `record()` by a recorder, under contract rules | per invoice | [dashboard](https://promptbiblejp.github.io/counterfoil/) | 13 | hash-chained books with a keyless verifier; anyone can send stray deposits back |
+| [Landfall](https://github.com/angelraph/landfall) (68d8cfe) | invoice | `pay()` | `attribute()` by the operator | per invoice | [yes](https://landfall-tau.vercel.app) | 23 | pay from other chains via Circle CCTP, refunds to the payer's chain |
+| [Memoless](https://github.com/Eras256/memoless) (1cd781a) | invoice | – | – (off-chain reconciler) | per invoice | [yes](https://eras256.github.io/memoless/) | 15 | invoices with cancel and refund |
+| [MuxOrbit](https://github.com/ragna999/muxorbit) (79e90b9) | invoice | – | – (off-chain) | – | [yes](https://muxorbit.vercel.app) | 3 | partial payments, HMAC-signed webhooks, fulfil-once store demo |
+| [Lattis](https://github.com/cecon123/lattis) (b28a1ca) | channel | `deposit_muxed()` | – | routed totals per channel | [yes](https://cecon123.github.io/lattis/) | 8 | post-quantum hybrid (ML-DSA-65 + Ed25519) treasury |
+
+Where Wharf is ahead: it is the only one built as a business-wide customer ledger with payout guard rails (backed credits, single-use deposit refs, per-token daily limits, atomic batch payouts to M and W addresses), with both pay-in paths proven on testnet. Where others are ahead: Inlet's invoicing product and passkey onboarding, Doorbell's per-customer rules and post-quantum recovery, Landfall's cross-chain pay-in, and the customer-owned withdrawals in MuxPay and Doorbell, which Wharf doesn't have yet.
 
 ## How it works
 
