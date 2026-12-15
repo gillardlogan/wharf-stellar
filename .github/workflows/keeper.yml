@@ -2,12 +2,13 @@ name: Keeper (credits W-address deposits)
 
 # Runs Wharf's watcher against the reference deployment on testnet about every
 # five minutes, so deposits made from the live demo get credited without anyone
-# running a server. GitHub may start scheduled jobs late, especially on the hour.
+# running a server. GitHub may start scheduled jobs late, especially on the hour,
+# so the schedule is offset from :00 (minutes 2, 7, 12, ...).
 # KEEPER_SECRET is a testnet-only key (the contracts' attester) stored as a
 # repository Actions secret. It never appears in the repository.
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "2-59/5 * * * *"
   workflow_dispatch:
 
 permissions:
