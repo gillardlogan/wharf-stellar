@@ -12,7 +12,7 @@ One contract, a million deposit addresses, no memos: every customer gets their o
 
 ## Links
 
-- Live demo (testnet, read-only, nothing to install): https://gillardlogan.github.io/wharf-stellar/
+- Live demo (testnet, nothing to install; pay a customer from a throwaway browser wallet): https://gillardlogan.github.io/wharf-stellar/
 - Source code: https://github.com/gillardlogan/wharf-stellar
 - 90-second video: https://github.com/gillardlogan/wharf-stellar/blob/main/docs/wharf-demo.mp4
 - Testnet evidence: https://github.com/gillardlogan/wharf-stellar/blob/main/docs/TESTNET_EVIDENCE.md
@@ -43,9 +43,10 @@ A Soroban contract can't read events, so for plain-wallet payments an off-chain 
 
 - **Contract** (Rust, soroban-sdk 30.0.0): admin, operator and attester roles; backed, single-use `credit`; trustless `deposit` that pays and credits in one call; `payout` and atomic `batch_payout` to G, M, C or W addresses; `move_balance`; `refund_unattributed`; per-token daily limits; pause; upgrade. Works with any Stellar Asset Contract or SEP-41 token.
 - **Watcher** (Node.js): follows transfer events for up to four tokens, credits from `to_muxed_id`, scans in RPC-sized windows, and recovers from restarts and expired cursors.
-- **Live demo and console**: one static front end. On GitHub Pages it reads the contracts straight from testnet RPC. Run locally with `npm start`, it becomes an operator console where every button is a real testnet transaction.
+- **Live demo and console**: one static front end. On GitHub Pages it reads the contracts straight from testnet RPC, and visitors can pay a customer from a throwaway browser wallet (funded by friendbot): to the customer's W address, where the page decodes `to_muxed_id` from the transfer event and shows the keeper's credit when it lands; or through `deposit()`, credited in the same transaction. A side-by-side panel sends a memo payment with the memo forgotten or mistyped next to a W-address payment, so the problem and the fix are visible in one click. Run locally with `npm start`, it becomes an operator console where every button is a real testnet transaction.
+- **Keeper**: a scheduled GitHub Actions job runs the watcher about every 5 minutes and credits W-address deposits, using a testnet-only attester key stored as an Actions secret.
 - **Two tokens**: XLM and TESTUSD, a self-issued testnet asset wrapped as a Stellar Asset Contract (a stand-in for a stablecoin, with no value). Each token has its own daily limit, and one customer address receives both.
-- **Tests and CI**: 22 Rust tests (21 unit tests plus a randomised invariant test of 2,000 operations checking `held >= owed`) and 33 offline JavaScript tests. GitHub Actions runs them, checks the committed site bundle and runs a secret scan.
+- **Tests and CI**: 22 Rust tests (21 unit tests plus a randomised invariant test of 2,000 operations checking `held >= owed`) and 41 offline JavaScript tests. GitHub Actions runs them, checks the committed site bundle and runs a secret scan.
 
 ## Tech stack
 
@@ -68,7 +69,8 @@ The deployed wasm hash is `6c3a38d5a804b1ed6d8616371e81b30a2b9bcbe3d6f01c3c8a8a7
 
 - **Testnet only. Not audited.** See SECURITY.md.
 - For W-address payments from plain wallets, the attester is trusted not to credit a real deposit to the *wrong* customer (`deposit()` payments don't need it). The contract stops it from crediting money that never arrived or crediting a deposit twice, and every credit can be audited against the public transfer event, but misattribution isn't prevented on-chain.
-- The hosted demo is read-only. Paying a W address from a browser wallet isn't wired in yet.
+- On the hosted demo, visitors pay from a throwaway testnet wallet kept in the browser; connecting a real wallet extension isn't wired in, and operator actions run only in the local console.
+- The keeper is a scheduled GitHub Actions job (about every 5 minutes). GitHub can start scheduled jobs late, so a W-address credit can take longer; deposit() never waits.
 - The console signs with throwaway testnet keys in `app/.env`; there is no wallet or multisig signing yet.
 - The RPC keeps about 7 days of events. The live demo's balances and limits don't depend on events, but its "Contract activity" list empties if nothing happens for a week. `npm run refresh` adds fresh activity without changing the contracts.
 - The customer list the watcher credits is an allow-list in configuration.

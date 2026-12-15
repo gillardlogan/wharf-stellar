@@ -14,7 +14,7 @@ cd app && npm start  # then open http://127.0.0.1:8787
 ```bash
 cd app
 npm install
-npm test           # 33 offline tests (API, watcher, UI renderers, addresses)
+npm test           # 41 offline tests (API, watcher, payment helpers, UI renderers, addresses)
 npm run setup      # writes app/.env with throwaway testnet keys and 2 new contract IDs (use -- --force to redo)
 npm run demo       # deposits to W addresses, credits, batch payout to M + W, limits, refund, move, TESTUSD (re-runnable)
 npm run build      # rebuild the static site into app/site (the hosted demo)

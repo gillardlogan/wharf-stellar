@@ -2,7 +2,7 @@
 
 **Wharf gives every customer of a business their own Stellar deposit address on a single Soroban contract, using Protocol 30's muxed contract addresses (CAP-84, the `W…` strkey). Deposits become an on-chain customer ledger with guard rails: a credit must be backed by tokens the contract really holds, each deposit can be credited only once, and payouts are capped per token per day.**
 
-**Live demo (testnet, read-only, no install): https://gillardlogan.github.io/wharf-stellar/** · [90-second video](docs/wharf-demo.mp4) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [security note](SECURITY.md)
+**Live demo (testnet, no install, pay a customer from your browser): https://gillardlogan.github.io/wharf-stellar/** · [90-second video](docs/wharf-demo.mp4) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [security note](SECURITY.md)
 
 ![Wharf live demo: typing customer IDs gives each one its own W address on the same contract](docs/wharf-demo.gif)
 
@@ -10,7 +10,8 @@ Built for Stellar Hacks: Full Orbit (December 2026). **Testnet only. Not audited
 
 ## Try it in 60 seconds
 
-1. **Open the [live demo](https://gillardlogan.github.io/wharf-stellar/)** (about 2 seconds to load). Your browser reads the deployed Wharf contracts straight from Stellar testnet: treasury, customer balances, per-token daily limits and recent contract events. Type any customer ID to get its W address; paste any G, M, C or W address into the inspector; switch between XLM and TESTUSD.
+1. **Open the [live demo](https://gillardlogan.github.io/wharf-stellar/)** and press **Run both payments** in "Memo vs W address". Your browser makes a throwaway testnet wallet (friendbot, free test XLM) and sends two real payments for customer 1001: one the old way, to a pooled account with the memo forgotten, which nobody can attribute; one to the customer's own W address, whose transfer event the page decodes to show `to_muxed_id = 1001`. A keeper (a GitHub Actions job running Wharf's watcher about every 5 minutes) credits it, and the page shows the credit when it lands.
+   Or use **Pay as a customer**: send to a W address and watch the keeper credit it, or press **Pay via deposit()** to be credited in the same transaction with no keeper at all. The rest of the page reads the contracts straight from testnet: treasury, balances, per-token limits, recent events, a W-address generator and an address inspector.
 2. **Run it yourself** (Node 22.12+, no Rust needed):
    ```bash
    git clone https://github.com/gillardlogan/wharf-stellar && cd wharf-stellar && ./run-demo.sh
@@ -69,13 +70,15 @@ The invariant `held = owed + unattributed` (so `held ≥ owed`) is shown live in
 
 - **Contract** (`contracts/wharf`, Rust, soroban-sdk 30.0.0): roles (admin, operator, attester), backed and single-use `credit`, trustless `deposit` (pay and credit in one call, no attester), `payout` and atomic `batch_payout` to G/M/C/W, `move_balance`, `refund_unattributed`, per-token daily limits, pause, upgrade, views and typed events. Token-agnostic: any SAC or SEP-41 token.
 - **Watcher** (`app/src/watcher.js`): reads SAC transfer events for several tokens, credits from `to_muxed_id`, scans in RPC-sized windows, survives restarts and lost state (the contract's `ref_used` check), recovers from an expired cursor.
-- **Live site and console** (`app/ui` → `app/site`): one front end. Hosted, it reads contract views over RPC (so it doesn't depend on event history). Under `npm start` it becomes the operator console: simulate deposits, payouts, CSV batches, internal moves, one-click refunds, deposit feed.
+- **Live site and console** (`app/ui` → `app/site`): one front end. Hosted, it reads contract views over RPC (so it doesn't depend on event history) and lets visitors pay customers from a throwaway browser wallet: to a W address, through `deposit()`, or the memo way for comparison. Under `npm start` it becomes the operator console: simulate deposits, payouts, CSV batches, internal moves, one-click refunds, deposit feed.
+- **Keeper** (`.github/workflows/keeper.yml`, `npm run keeper`): a scheduled GitHub Actions job, about every 5 minutes, that runs the watcher against the reference deployment and credits W-address deposits. Its testnet-only attester key is a repository Actions secret, never in the repo.
 - **Two tokens**: XLM and **TESTUSD**, a self-issued testnet asset wrapped as a Stellar Asset Contract (a stand-in for a stablecoin; it has no value). Each has its own daily limit.
 - **Scripts**: `npm run setup` (fresh keys, two Wharfs, the demo token), `npm run demo` (the whole story; re-runnable, it first reconciles anything an interrupted run left behind), `npm run add-token`, `npm run refresh` (fresh activity on an existing deployment, same contract IDs), `npm run upgrade` (upgrade the deployed contracts to the committed wasm).
 
 **Not done, or limited**
 
-- The hosted site is **read-only**. Sending a deposit from your own browser wallet isn't wired yet; use any wallet that supports W addresses, or the local console.
+- On the hosted site, visitors pay from a throwaway testnet wallet kept in the browser's local storage; connecting a real wallet extension isn't wired in. Operator actions (payouts, batches, refunds) run only in the local console.
+- The keeper runs on GitHub's scheduler, which can start jobs late or skip them under load, so a W-address credit can take longer than 5 minutes. `deposit()` never waits.
 - The console signs with **testnet keys from `app/.env`**; there is no wallet or multisig signing for operator actions yet.
 - The watcher keeps its own state in `app/data/*.json`. RPC only serves about 7 days of events, so production would pair it with an indexer (the contract's `ref_used` check already makes catch-up safe).
 - The live site's "Contract activity" list shows only what the RPC still retains (about 7 days). Balances and limits never depend on it. `npm run refresh` adds fresh activity shortly before judging, without changing the contracts.
@@ -88,7 +91,7 @@ Requirements: **Node 22.12+**. To rebuild or test the contract: **Rust 1.91 or n
 ```bash
 cd app
 npm install
-npm test            # 33 offline tests: API, watcher, UI renderers, addresses, amounts
+npm test            # 41 offline tests: API, watcher, keeper-facing payment helpers, UI renderers, addresses
 npm run setup       # fresh testnet keys, 2 Wharf contracts, TESTUSD → app/.env
 npm run demo        # the whole story on-chain, every tx hash printed (safe to run again)
 npm start           # console at http://127.0.0.1:8787

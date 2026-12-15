@@ -141,3 +141,16 @@ The reference contracts were upgraded in place with `npm run upgrade` to wasm `6
 | `npm run demo` step 3b on the upgraded contract: 1003 pays 2 XLM through `deposit()` (9.5 → 11.5 XLM). The demo ended with XLM held 50.5 = owed 50.5 and TESTUSD 125.5 = 125.5, unattributed 0, exit code 0 | [a3879e9ac7…](https://stellar.expert/explorer/testnet/tx/a3879e9ac7695c3e85fac8bf53e55056781f2728a549fefddf00adfa4aa08df4) |
 
 The watcher saw both payments as a transfer with no `to_muxed_id` plus Wharf's `deposited` event in the same transaction, and recorded them as "Paid via contract". It didn't credit them or leave them as unattributed.
+
+## Keeper, browser payments and memo vs W (15 Dec 2026, about 14:46–15:00 NZDT)
+
+A dedicated testnet-only keeper key `GC2E4VPIXBCHWMXBFRV6T7GTMFL334DZYAOYCPHG3UOYHHIBFKKXOZIN` became the attester of both reference contracts. Its secret is a GitHub Actions secret (`KEEPER_SECRET`) and is not in the repository. The memo comparison pays a separate testnet account, `GASQ5AXA2WZ4GPBEVXIFVHVWUBPXIHKNYN6CLEX77WNPVPBOPGTGJ4JY`, which stands in for a business's pooled account.
+
+| What it proves | Tx |
+|---|---|
+| Admin makes the keeper key the merchant Wharf's attester (`set_roles`) | [5dcfd06052…](https://stellar.expert/explorer/testnet/tx/5dcfd060520f8bf92e4ea2c0cf73dc9ae89d9ca0968ca09ac7a5ebacabd7f5a6) |
+| Same for the partner Wharf | [35623115c4…](https://stellar.expert/explorer/testnet/tx/35623115c4ece5879b59152db914f2b273db21aebb3b7cfdac0472bf34f10afc) |
+| Hosted-site code, run locally in headless Chromium: "Pay via deposit()" from a fresh browser wallet credits customer 1001 in the same transaction (24 → 25 XLM) | [39a60f3bb2…](https://stellar.expert/explorer/testnet/tx/39a60f3bb2b549692deabe9945f87696160797c1b40934cb9f922f79c9c59c72) |
+| Memo vs W, left side: 1 XLM to the pooled account with the memo forgotten; the page reads the memo back from the ledger as "none", so the payment can't be attributed | [68a3b1e14f…](https://stellar.expert/explorer/testnet/tx/68a3b1e14ff2ce57d538064ea319da90693bf952f69d94f377a7f570ecdfd20d) |
+| Memo vs W, right side: 1 XLM to customer 1001's W address; the page decodes `to_muxed_id = 1001` from the transfer event | [87939be3b7…](https://stellar.expert/explorer/testnet/tx/87939be3b7256574308ae698f3dafc9405b03fa0d913b2b4019f50dc66652db2) |
+| The keeper, running in GitHub Actions ([run 49441933940](https://github.com/gillardlogan/wharf-stellar/actions/runs/49441933940)), credits that W payment to customer 1001 | [aeb754d8d1…](https://stellar.expert/explorer/testnet/tx/aeb754d8d1a77e7e8a2411857a087d5be1bf0d57ca83934b01df6c32f7f18299) |
