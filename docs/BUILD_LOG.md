@@ -14,3 +14,5 @@ Times are NZDT (UTC+13), taken from file timestamps and git history.
 - `13:32 Watcher catch-up test: it credited the deposits the crashed run had missed, skipped the ones already credited, and refunded the unknown-ID deposit. The books balance: held = owed = 36.5 XLM.
 - 13:33–13:35 README, AGENTS.md, evidence, license. First commit.
 - `13:35 Clean-clone test: `git clone` plus `./run-demo.sh` in an empty folder ran end to end on testnet (`CDBIKKBB…`). Added to the evidence.
+
+- 13:40 Published the repo to GitHub (public, gillardlogan/wharf-stellar) after a secrets check. Added docs/ROADMAP.md.

@@ -4,6 +4,8 @@
 
 Built for Stellar Hacks: Full Orbit (December 2026). Runs on **testnet**. Not audited.
 
+Repository: https://github.com/gillardlogan/wharf-stellar
+
 ---
 
 ## The problem
@@ -77,7 +79,7 @@ Invariant shown in the console and demo: **held = owed + surplus**, and surplus 
 Requirements: **Node 22.12+**. (Rust + Stellar CLI 30.0.1 only if you want to rebuild the contract.)
 
 ```bash
-git clone <this repo> && cd wharf/app
+git clone https://github.com/gillardlogan/wharf-stellar.git && cd wharf-stellar/app
 npm install
 npm test            # offline unit tests
 npm run setup       # fresh testnet keys + deploy 2 Wharf contracts → app/.env
@@ -110,6 +112,8 @@ cd ../.. && stellar contract build        # needs stellar-cli 30.x and the wasm3
 The committed `app/wasm/wharf.wasm` was built with `stellar contract build` (stellar-cli 30.0.1, rustc 1.100.1). sha256 `98abb960e16517ba8caa128d3c9ca814b7ca9e55ec45cbe1954403ac2cc2a473` — the same hash is the on-chain wasm hash of the deployments below.
 
 ## Testnet evidence
+
+Source and history: https://github.com/gillardlogan/wharf-stellar (public).
 
 See [docs/TESTNET_EVIDENCE.md](docs/TESTNET_EVIDENCE.md) for every contract ID and transaction hash with what it proves.
 
