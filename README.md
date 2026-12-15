@@ -124,7 +124,8 @@ Requirements: **Node 22.12+**. To rebuild or test the contract: **Rust 1.91 or n
 ```bash
 cd app
 npm install
-npm test            # 41 offline tests: API, watcher, keeper-facing payment helpers, UI renderers, addresses
+npm test            # 42 offline tests: API, watcher, keeper-facing payment helpers, UI renderers, addresses
+npm run test:e2e    # browser smoke test: the built site in headless Chromium against a stubbed RPC
 npm run setup       # fresh testnet keys, 2 Wharf contracts, TESTUSD → app/.env
 npm run demo        # the whole story on-chain, every tx hash printed (safe to run again)
 npm start           # console at http://127.0.0.1:8787
