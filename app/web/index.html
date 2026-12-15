@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wharf · one contract, a million deposit addresses</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>⚓ Wharf</h1>
+    <p class="sub">One Soroban contract, a deposit address for every customer: Protocol 30 muxed contract addresses (<code>W…</code>).</p>
+  </div>
+  <div class="net"><span id="net">testnet</span> · <a id="contractLink" target="_blank" rel="noopener"></a></div>
+</header>
+
+<main>
+  <section class="cards" id="cards"></section>
+
+  <section class="grid">
+    <div class="panel">
+      <h2>Deposit address</h2>
+      <p class="hint">Give each customer their own address. Funds land in the one contract; the network tags the transfer event with the customer ID.</p>
+      <label>Customer ID <input id="cid" type="number" min="0" value="1001"></label>
+      <div class="addr" id="waddr">…</div>
+      <button id="copyW" class="ghost">Copy</button>
+      <div class="demo-only" data-need="demoDeposit">
+        <label>Simulate a customer payment (testnet XLM) <input id="depAmt" value="5"></label>
+        <button id="depBtn">Send to this W address</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Address inspector</h2>
+      <p class="hint">Paste any G, M, C or W address. Wallets and exchanges must now accept W (CAP-84).</p>
+      <input id="insp" placeholder="G… M… C… W…">
+      <pre id="inspOut">—</pre>
+    </div>
+  </section>
+
+  <section class="grid">
+    <div class="panel">
+      <h2>Customers</h2>
+      <table><thead><tr><th>ID</th><th>Balance</th><th>Deposit address</th></tr></thead><tbody id="custs"></tbody></table>
+    </div>
+    <div class="panel" data-need="operate">
+      <h2>Payouts</h2>
+      <p class="hint">Destinations can be G, M (exchange user), C or W (another business's customer). Capped by the on-chain daily limit.</p>
+      <div class="row"><input id="poC" placeholder="customer" size="6"><input id="poTo" placeholder="destination G/M/C/W"><input id="poAmt" placeholder="XLM" size="6"><button id="poBtn">Pay</button></div>
+      <label>Batch (one atomic transaction, up to 25 lines: <code>customer,destination,amount</code>)</label>
+      <textarea id="batch" rows="4" placeholder="1001,M...,2&#10;1002,W...,1.5"></textarea>
+      <button id="batchBtn">Send batch</button>
+      <div class="row"><input id="mvFrom" placeholder="from" size="6"><input id="mvTo" placeholder="to" size="6"><input id="mvAmt" placeholder="XLM" size="6"><button id="mvBtn" class="ghost">Internal move</button></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Incoming deposits</h2>
+    <table><thead><tr><th>Ledger</th><th>Customer (to_muxed_id)</th><th>Amount</th><th>From</th><th>Status</th><th></th></tr></thead><tbody id="deps"></tbody></table>
+  </section>
+
+  <section class="panel">
+    <h2>Contract activity</h2>
+    <table><thead><tr><th>Ledger</th><th>Event</th><th>Detail</th><th>Tx</th></tr></thead><tbody id="evs"></tbody></table>
+  </section>
+  <div id="toast"></div>
+</main>
+<footer>Testnet demo. Built during Stellar Hacks: Full Orbit (Dec 2026) with AI assistance. Not audited — do not use with real funds.</footer>
+<script src="/app.js" type="module"><\/script>
+</body>
+</html>

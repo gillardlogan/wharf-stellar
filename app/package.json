@@ -1,0 +1,20 @@
+{
+  "name": "wharf-app",
+  "version": "0.1.0",
+  "description": "Wharf console, watcher and demo scripts (Stellar testnet)",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "demo": "node scripts/demo.js",
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}
