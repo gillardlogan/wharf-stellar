@@ -12,7 +12,7 @@ Wharf is built for the businesses that line describes: **exchanges, custodians a
 
 Wharf puts the per-customer ledger back on-chain, in one contract, with one free W address per customer.
 
-**Live demo (testnet, no install, pay a customer from your browser): https://gillardlogan.github.io/wharf-stellar/** · [90-second video](docs/wharf-demo.mp4) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [security note](SECURITY.md)
+**Live demo (testnet, no install, pay a customer from your browser): https://gillardlogan.github.io/wharf-stellar/** · [90-second video](docs/wharf-demo.mp4) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [integrate in 10 lines](docs/INTEGRATION.md) · [security note](SECURITY.md)
 
 ![Wharf live demo: typing customer IDs gives each one its own W address on the same contract](docs/wharf-demo.gif)
 
