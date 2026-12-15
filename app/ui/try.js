@@ -105,6 +105,7 @@ export function initTry({ info, config, getWharf, refresh, getState }) {
     const known = info.wharfs.find((x) => x.id === wharfId).customers.includes(String(t.toMuxedId));
     const k = log.add("wait", "Waiting for the keeper to credit customer " + V.esc(customer) + ". The keeper, a GitHub Actions job running Wharf's watcher, checks every minute, so this usually takes one to two minutes. You can leave this tab open." + (await keeperLine()));
     const base = log;
+    const waitStart = Date.now();
     const ok = await P.waitForRef(view, wharfId, t.ref, {
       everyMs: 10000,
       onTick: (ms) => base.set(k, "wait", "Waiting for the keeper to credit customer " + V.esc(customer) + " · " + V.esc(V.elapsed(ms)) + " so far. The keeper checks every minute; if it is between runs, the next one picks this up."),
@@ -113,9 +114,11 @@ export function initTry({ info, config, getWharf, refresh, getState }) {
     if (!ok) { log.set(k, "bad", "Not credited yet after 45 minutes, so the keeper may be stopped. The money is safe in the contract, attributed to customer " + V.esc(customer) + " by its transfer event, and is credited when the keeper runs again."); return; }
     const st = await P.findSettlement(server, wharfId, sent.ledger, t.ref).catch(() => null);
     const after = await view(wharfId, "balance", [sv.u64(customer), sv.addr(xlm.id)]).catch(() => null);
-    log.set(k, "done", "Credited by the keeper" + (st ? " in " + tx(st.txHash) : "") + ": customer " + V.esc(customer) + " " +
+    log.set(k, "done", "Credited by the keeper" + (st ? " in " + tx(st.txHash) : "") + " (" + V.esc(V.elapsed(Date.now() - waitStart)) + " after the event was read): customer " + V.esc(customer) + " " +
       (after !== null ? V.esc(V.amount(beforeBal)) + " → <b>" + V.esc(V.amount(after)) + " XLM</b>" : "credited") + ". The contract checked the credit was backed and the deposit hadn't been credited before.");
     refresh({ quiet: true });
+    renderWallet();
+    keeperLine();
   }
 
   // ---------- pay as a customer ----------
