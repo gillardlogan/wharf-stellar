@@ -14,16 +14,17 @@ cd app && npm start  # then open http://127.0.0.1:8787
 ```bash
 cd app
 npm install
-npm test           # 10 offline tests
+npm test           # 32 offline tests (API, watcher, UI renderers, addresses)
 npm run setup      # writes app/.env with throwaway testnet keys and 2 new contract IDs (use -- --force to redo)
-npm run demo       # deposits to W addresses, credits, batch payout to M + W, limits, refund, move
+npm run demo       # deposits to W addresses, credits, batch payout to M + W, limits, refund, move, TESTUSD (re-runnable)
+npm run build      # rebuild the static site into app/site (the hosted demo)
 npm start          # console on 127.0.0.1:8787 (PORT/HOST to change)
 ```
 
-Contract (optional, needs Rust with the wasm32v1-none target and stellar-cli 30.x):
+Contract (optional; Rust 1.91+, pinned to 1.100.1 by rust-toolchain.toml; stellar-cli 30.x to build the wasm):
 
 ```bash
-cd contracts/wharf && cargo test     # 17 tests
+cd contracts/wharf && cargo test     # 18 tests (17 unit + randomised invariant)
 cd ../.. && stellar contract build   # output: target/wasm32v1-none/release/wharf.wasm
 ```
 
