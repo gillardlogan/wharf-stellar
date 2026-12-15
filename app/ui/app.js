@@ -105,6 +105,7 @@ async function refresh({ quiet = false } = {}) {
   try {
     ui.state = await ui.source.state(ui.wharf, ui.token.id);
     render();
+    if (ui.tryPanel) ui.tryPanel.onState();
     if (/^\d+$/.test($("cid").value.trim())) lookupBalance($("cid").value.trim());
     if ($("banner").classList.contains("bad")) setModeBanner();
   } catch (e) {
@@ -182,7 +183,7 @@ async function boot() {
   ui.token = ui.info.tokens[0];
   if (ui.source.mode === "live") {
     $("evidence").innerHTML = V.renderEvidence(ui.info.evidence, ui.info.explorer);
-    if (ui.info.config.memoDemo) ui.tryPanel = initTry({ info: ui.info, config: ui.info.config, getWharf: () => ui.wharf, refresh });
+    if (ui.info.config.memoDemo) ui.tryPanel = initTry({ info: ui.info, config: ui.info.config, getWharf: () => ui.wharf, refresh, getState: () => ui.state });
   }
   else wireConsole();
   renderControls();

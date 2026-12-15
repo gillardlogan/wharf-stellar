@@ -26,7 +26,7 @@ export function liveSource(config) {
     const filters = [{ type: "contract", contractIds: [wharfId] }];
     let a = activity.get(wharfId);
     const toRow = (e) => ({
-      id: e.id, txHash: e.txHash, ledger: e.ledger,
+      id: e.id, txHash: e.txHash, ledger: e.ledger, at: e.ledgerClosedAt,
       name: String(scValToNative(e.topic[0])), topics: e.topic.slice(1).map((t) => String(scValToNative(t))), data: jsonSafe(scValToNative(e.value)),
     });
     if (!a) {

@@ -141,5 +141,18 @@ export async function keeperStatus(fetchFn, repo, workflow) {
   if (!r.ok) return null;
   const j = await r.json();
   const run = j.workflow_runs && j.workflow_runs[0];
-  return run ? { at: run.run_started_at || run.created_at, status: run.status, conclusion: run.conclusion, url: run.html_url } : null;
+  return run ? { at: run.run_started_at || run.created_at, status: run.status, conclusion: run.conclusion, url: run.html_url, event: run.event } : null;
+}
+
+/** The newest "credited" event in a list of contract events (newest first), or null. */
+export function lastCredit(events) {
+  return (events || []).find((e) => e.name === "credited") || null;
+}
+
+/** "under a minute" / "4 min" / "2 h 5 min" ago, from an ISO time. */
+export function ago(iso, now = Date.now()) {
+  const m = Math.max(0, Math.round((now - Date.parse(iso)) / 60000));
+  if (!Number.isFinite(m)) return "";
+  if (m < 1) return "under a minute";
+  return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
 }

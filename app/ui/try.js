@@ -8,7 +8,7 @@ import * as V from "./view.js";
 
 const $ = (id) => document.getElementById(id);
 
-export function initTry({ info, config, getWharf, refresh }) {
+export function initTry({ info, config, getWharf, refresh, getState }) {
   const server = new rpc.Server(config.rpcUrl);
   const view = makeViewer(server, config.passphrase);
   const xlm = info.tokens[0];
@@ -72,14 +72,27 @@ export function initTry({ info, config, getWharf, refresh }) {
     $("vsWho").textContent = w.customers[0];
   }
 
+  let keeper = null;
   async function keeperLine() {
     if (!config.keeper) return "";
     try {
-      const k = await P.keeperStatus(fetch, config.keeper.repo, config.keeper.workflow);
-      if (!k) return "";
-      const mins = Math.max(0, Math.round((Date.now() - Date.parse(k.at)) / 60000));
-      return ' Last keeper run: <a href="' + V.esc(k.url) + '" target="_blank" rel="noopener">' + (mins < 1 ? "under a minute" : mins + " min") + " ago</a>.";
+      keeper = (await P.keeperStatus(fetch, config.keeper.repo, config.keeper.workflow)) || keeper;
+      if (!keeper) return "";
+      return ' Last keeper run: <a href="' + V.esc(keeper.url) + '" target="_blank" rel="noopener">' + P.ago(keeper.at) + " ago</a>.";
     } catch { return ""; }
+  }
+
+  /** "Keeper: last run 3 min ago (scheduled) · last credit 4 min ago: customer 1001 +1 XLM" */
+  async function renderKeeper() {
+    if (!config.keeper) return;
+    await keeperLine();
+    const st = getState && getState();
+    const c = st ? P.lastCredit(st.events) : null;
+    const parts = [];
+    if (keeper) parts.push('Keeper: last run <a href="' + V.esc(keeper.url) + '" target="_blank" rel="noopener">' + P.ago(keeper.at) + " ago</a>" + (keeper.event === "schedule" ? " (scheduled)" : keeper.event ? " (" + V.esc(keeper.event === "workflow_dispatch" ? "manual" : keeper.event) + ")" : ""));
+    else parts.push("Keeper: a GitHub Actions job, about every " + config.keeper.everyMinutes + " minutes");
+    if (c) parts.push("last credit " + (c.at ? P.ago(c.at) + " ago" : "in ledger " + V.esc(c.ledger)) + ": " + V.esc(V.describeEvent(c, info.tokens).text) + " " + tx(c.txHash));
+    $("keeperLine").innerHTML = parts.join(" · ") + '. <span class="mute">If a credit is slow, <b>Pay via deposit()</b> is instant.</span>';
   }
 
   /** After a W-address payment: decode the event, then wait for the keeper's credit. */
@@ -195,5 +208,7 @@ export function initTry({ info, config, getWharf, refresh }) {
   $("vsAcct").textContent = V.short(config.memoDemo.account, 5);
   fillCustomers();
   renderWallet();
-  return { onWharfChange: fillCustomers };
+  renderKeeper();
+  setInterval(() => document.visibilityState === "visible" && renderKeeper(), 60000);
+  return { onWharfChange: fillCustomers, onState: renderKeeper };
 }

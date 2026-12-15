@@ -81,8 +81,8 @@ test("the browser wallet lives in storage and is a valid key", () => {
 });
 
 test("keeper status comes from the public GitHub API, and failures are quiet", async () => {
-  const ok = async (url) => ({ ok: true, json: async () => ({ workflow_runs: [{ run_started_at: "2026-12-15T02:00:00Z", status: "completed", conclusion: "success", html_url: "https://github.com/x" }] }), url });
-  assert.deepEqual(await P.keeperStatus(ok, "o/r", "keeper.yml"), { at: "2026-12-15T02:00:00Z", status: "completed", conclusion: "success", url: "https://github.com/x" });
+  const ok = async (url) => ({ ok: true, json: async () => ({ workflow_runs: [{ run_started_at: "2026-12-15T02:00:00Z", status: "completed", conclusion: "success", html_url: "https://github.com/x", event: "schedule" }] }), url });
+  assert.deepEqual(await P.keeperStatus(ok, "o/r", "keeper.yml"), { at: "2026-12-15T02:00:00Z", status: "completed", conclusion: "success", url: "https://github.com/x", event: "schedule" });
   assert.equal(await P.keeperStatus(async () => ({ ok: false }), "o/r", "keeper.yml"), null);
 });
 
@@ -91,4 +91,14 @@ test("step and outcome renderers, elapsed time", () => {
   assert.match(V.renderOutcome(false, "<x>", "t"), /&lt;x&gt;/);
   assert.equal(V.elapsed(75000), "1 min 15 s");
   assert.equal(V.elapsed(4000), "4 s");
+});
+
+test("last credit and relative times for the keeper line", () => {
+  const evs = [{ name: "paid_out" }, { name: "credited", txHash: "a", at: "2026-12-15T02:00:00Z" }, { name: "credited", txHash: "b" }];
+  assert.equal(P.lastCredit(evs).txHash, "a");
+  assert.equal(P.lastCredit([]), null);
+  const now = Date.parse("2026-12-15T02:00:00Z");
+  assert.equal(P.ago("2026-12-15T01:59:40Z", now), "under a minute");
+  assert.equal(P.ago("2026-12-15T01:56:00Z", now), "4 min");
+  assert.equal(P.ago("2026-12-14T23:55:00Z", now), "2 h 5 min");
 });
