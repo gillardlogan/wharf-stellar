@@ -1,0 +1,8 @@
+# soroban-sdk 30 needs Rust 1.91 or newer (its crates declare rust-version 1.91.0).
+# Pinned to the toolchain that built the committed app/wasm/wharf.wasm, so a
+# rebuild gives the same hash. 'cargo test' was also checked on 1.91.0.
+[toolchain]
+channel = "1.100.1"
+targets = ["wasm32v1-none"]
+components = ["rustfmt", "clippy"]
+profile = "minimal"
