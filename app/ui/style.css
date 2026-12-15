@@ -61,3 +61,19 @@ tr.empty td{color:var(--mute);text-align:center;padding:1.2rem .5rem}
 footer{color:var(--mute);text-align:center;padding:1rem 2rem 2.5rem;font-size:.82rem}
 body[data-mode=live] .console-only{display:none}body[data-mode=console] .live-only{display:none}
 [data-need].off{display:none}
+.try{border-color:#1d4a6b;background:linear-gradient(180deg,#10202e,var(--panel))}
+.try-head{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:flex-start}
+.wallet{font-size:.86rem;color:#c3cfdb;display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+.row.wrap{flex-wrap:wrap;gap:.6rem 1rem}.row.wrap button{margin-top:0}
+input.amt{width:6.5rem;flex:none}
+.small-note{font-size:.82rem;margin-top:.2rem}
+.steps{list-style:none;margin:.6rem 0 0;padding:0;display:flex;flex-direction:column;gap:.45rem;font-size:.9rem}
+.step{display:flex;gap:.6rem;align-items:flex-start}.step>div{min-width:0;overflow-wrap:anywhere}
+.step .ic{flex:none;display:inline-grid;place-items:center;width:1.35rem;height:1.35rem;border-radius:50%;font-size:.78rem;font-weight:800;margin-top:.05rem}
+.step.done .ic{background:#163a22;color:var(--ok)}.step.bad .ic{background:#3a1715;color:var(--bad)}
+.step.wait .ic{border:2px solid #2a4258;border-top-color:var(--acc);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.vs{margin-top:.8rem}.side{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:.9rem 1rem;min-width:0}.side h4{margin:0 0 .2rem;color:var(--fg)}
+.outcome{margin-top:.8rem;border-radius:9px;padding:.7rem .85rem;font-size:.9rem}.outcome p{margin:.25rem 0 0;color:#c3cfdb}
+.outcome.good{border:1px solid #1f4d2a;background:#0f2416}.outcome.good b{color:var(--ok)}
+.outcome.badc{border:1px solid #5b2522;background:#26100f}.outcome.badc b{color:var(--bad)}

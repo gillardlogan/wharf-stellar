@@ -4,10 +4,11 @@ import { depositAddress, inspectAddress } from "../src/core.js";
 import { toStroops } from "../src/amount.js";
 import * as V from "./view.js";
 import { detectSource } from "./sources.js";
+import { initTry } from "./try.js";
 
 const $ = (id) => document.getElementById(id);
 const REFRESH_MS = 15000;
-const ui = { source: null, info: null, wharf: null, token: null, state: null, loading: false };
+const ui = { source: null, info: null, wharf: null, token: null, state: null, loading: false, tryPanel: null };
 
 function toast(html, bad = false) {
   const d = document.createElement("div");
@@ -120,7 +121,7 @@ async function refresh({ quiet = false } = {}) {
 
 function setModeBanner() {
   banner(ui.source.mode === "live"
-    ? "<b>Live, read-only.</b> Your browser is reading the deployed Wharf contracts straight from Stellar testnet: no server, no wallet, no keys. To send deposits and payouts yourself, run the console locally (one command, see the README)."
+    ? "<b>Live on Stellar testnet.</b> Your browser reads the deployed Wharf contracts directly: no server. Pay a customer below from a throwaway test wallet made in your browser (free test XLM, nothing to install). Operator actions such as payouts run in the local console (see the README)."
     : "<b>Local console.</b> Connected to " + V.esc(V.short(ui.wharf, 6)) + " with testnet keys from app/.env. Every action is a real testnet transaction.");
 }
 
@@ -164,7 +165,7 @@ async function boot() {
       renderControls(); renderAddress(); refresh();
     }
   });
-  $("wharfSel").onchange = () => { ui.wharf = $("wharfSel").value; renderAddress(); setModeBanner(); refresh(); };
+  $("wharfSel").onchange = () => { ui.wharf = $("wharfSel").value; renderAddress(); setModeBanner(); refresh(); if (ui.tryPanel) ui.tryPanel.onWharfChange(); };
   $("cid").oninput = renderAddress;
   $("insp").oninput = renderInspector;
 
@@ -179,7 +180,10 @@ async function boot() {
   document.body.dataset.mode = ui.source.mode;
   ui.wharf = ui.info.wharfs[0].id;
   ui.token = ui.info.tokens[0];
-  if (ui.source.mode === "live") $("evidence").innerHTML = V.renderEvidence(ui.info.evidence, ui.info.explorer);
+  if (ui.source.mode === "live") {
+    $("evidence").innerHTML = V.renderEvidence(ui.info.evidence, ui.info.explorer);
+    if (ui.info.config.memoDemo) ui.tryPanel = initTry({ info: ui.info, config: ui.info.config, getWharf: () => ui.wharf, refresh });
+  }
   else wireConsole();
   renderControls();
   setModeBanner();

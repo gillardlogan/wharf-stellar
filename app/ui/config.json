@@ -65,5 +65,14 @@
       "tx": "52111014aa296a9da90b78285c07ce6ce960ef0c9c311fdd2b33eedfb986f347",
       "what": "Merchant Wharf enables TESTUSD with its own daily limit"
     }
-  ]
+  ],
+  "memoDemo": {
+    "account": "GASQ5AXA2WZ4GPBEVXIFVHVWUBPXIHKNYN6CLEX77WNPVPBOPGTGJ4JY",
+    "label": "Exchange-style pooled account"
+  },
+  "keeper": {
+    "repo": "gillardlogan/wharf-stellar",
+    "workflow": "keeper.yml",
+    "everyMinutes": 5
+  }
 }

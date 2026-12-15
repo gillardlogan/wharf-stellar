@@ -49,7 +49,7 @@ export function liveSource(config) {
   return {
     mode: "live",
     async init() {
-      return { network: config.network, explorer: config.explorer, wharfs: config.wharfs, tokens: config.tokens, evidence: config.evidence || [], can: {} };
+      return { network: config.network, explorer: config.explorer, wharfs: config.wharfs, tokens: config.tokens, evidence: config.evidence || [], can: {}, config };
     },
     async state(wharfId, token) {
       const w = config.wharfs.find((x) => x.id === wharfId);

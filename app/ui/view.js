@@ -140,3 +140,23 @@ export function renderInspect(info, input) {
   return '<div class="kind"><span class="letter">' + letter + "</span><div><b>" + esc(name) + '</b><p class="mute">' + esc(about) + "</p></div></div>" +
     '<dl><dt>Base</dt><dd class="mono">' + esc(info.base) + "</dd>" + (info.id !== null ? "<dt>ID</dt><dd>" + esc(info.id) + "</dd>" : "") + "</dl>";
 }
+
+// ---------- interactive panels (live site) ----------
+
+const STEP_ICON = { done: "✓", wait: "", bad: "!" };
+
+/** A list of steps: done (✓), waiting (spinner) or stopped (!). */
+export function renderSteps(steps) {
+  return steps.map((x) => '<li class="step ' + esc(x.state) + '"><span class="ic" aria-hidden="true">' + STEP_ICON[x.state] + "</span><div>" + x.html + "</div></li>").join("");
+}
+
+/** The result card at the bottom of each side of the memo-vs-W panel. */
+export function renderOutcome(good, title, html) {
+  return '<div class="outcome ' + (good ? "good" : "badc") + '"><b>' + (good ? "✓ " : "✗ ") + esc(title) + "</b><p>" + html + "</p></div>";
+}
+
+/** 75000 -> "1 min 15 s" */
+export function elapsed(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return s < 60 ? s + " s" : Math.floor(s / 60) + " min " + (s % 60) + " s";
+}

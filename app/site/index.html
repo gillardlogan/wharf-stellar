@@ -37,6 +37,45 @@
   <section class="cards" id="cards" aria-live="polite"></section>
   <p class="invariant" id="invariant"></p>
 
+  <section class="panel live-only try" id="try">
+    <div class="try-head">
+      <div>
+        <h3>Try it: pay as a customer</h3>
+        <p class="hint">Real testnet transactions from a throwaway wallet made in your browser and funded by friendbot. Testnet XLM has no value; nothing to install.</p>
+      </div>
+      <div class="wallet" id="wallet"></div>
+    </div>
+    <div class="row wrap">
+      <label class="ctl">Customer <select id="payC"></select></label>
+      <label class="ctl">Amount <input id="payAmt" class="amt" value="1" inputmode="decimal" aria-label="Amount in XLM"> XLM</label>
+      <button type="button" id="payW">Send to their W address</button>
+      <button type="button" class="ghost" id="payD">Pay via deposit() · instant</button>
+    </div>
+    <p class="hint small-note"><b>W address:</b> what any wallet or exchange does; Wharf's keeper credits it within about 5 minutes. <b>deposit():</b> for contract-aware wallets; the contract credits it in the same transaction, no keeper. <span id="payHint" class="bad"></span></p>
+    <ol class="steps" id="payLog" aria-live="polite"></ol>
+  </section>
+
+  <section class="panel live-only" id="vs">
+    <h3>Memo vs W address, side by side</h3>
+    <p class="hint">Customer <b id="vsWho">1001</b> pays 1 XLM twice. Left: today's way, a payment to a business's pooled account that needs the customer's memo. Right: a payment to the customer's own W address. Both are real testnet payments from your test wallet.</p>
+    <div class="row wrap">
+      <label class="ctl">What goes wrong on the left <select id="vsMistake"><option value="missing">Memo forgotten</option><option value="typo">Memo mistyped</option></select></label>
+      <button type="button" id="vsRun">Run both payments</button>
+    </div>
+    <div class="grid vs">
+      <div class="side">
+        <h4>Memo deposit (today)</h4>
+        <p class="hint">Pooled account <code id="vsAcct"></code> + memo. Matching a memo to a customer happens off-chain, in the business's database.</p>
+        <ol class="steps" id="vsMemoLog"></ol><div id="vsMemoOut"></div>
+      </div>
+      <div class="side">
+        <h4>Wharf W address (Protocol 30)</h4>
+        <p class="hint">The customer ID is part of the address, and the network writes it into the transfer event.</p>
+        <ol class="steps" id="vsWLog"></ol><div id="vsWOut"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="grid">
     <article class="panel">
       <h3>Get a deposit address</h3>
