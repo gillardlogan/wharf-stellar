@@ -52,9 +52,10 @@ async function headroom(token, code, needed) {
   const o = await W.overview(wharf, token);
   let left = o.dailyLimit - o.spentToday;
   if (left < needed) {
-    const next = o.spentToday + needed;
+    const ONE = 10_000_000n; // round the new limit up to a whole token
+    const next = ((o.spentToday + needed + ONE - 1n) / ONE) * ONE;
     ok("admin raises today's " + code + " limit to " + fromStroops(next) + " so the demo can run again", await W.setDailyLimit(admin, wharf, next, token));
-    left = needed;
+    left = next - o.spentToday;
   }
   return left;
 }
@@ -66,8 +67,9 @@ async function reconcile(label) {
   for (const d of Object.values(store.data.deposits)) {
     if (!["unknown-customer", "unattributed"].includes(d.status)) continue;
     if ((await W.overview(wharf, d.token)).surplus < BigInt(d.amount)) continue;
-    await headroom(d.token, d.token === XLM ? "XLM" : "TESTUSD", BigInt(d.amount));
-    ok(label + ": refund " + fromStroops(d.amount) + " to the sender of deposit " + d.id.slice(-8), await W.refund(operator, wharf, d.from, BigInt(d.amount), d.ref, d.token));
+    const code = tokens.find((t) => t.id === d.token)?.code || "?";
+    await headroom(d.token, code, BigInt(d.amount));
+    ok(label + ": refund " + fromStroops(d.amount) + " " + code + " (customer ID " + (d.customer ?? "none") + ") to its sender", await W.refund(operator, wharf, d.from, BigInt(d.amount), d.ref, d.token));
     d.status = "refunded";
   }
   store.save();
