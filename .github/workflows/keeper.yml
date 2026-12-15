@@ -1,0 +1,38 @@
+name: Keeper (credits W-address deposits)
+
+# Runs Wharf's watcher against the reference deployment on testnet about every
+# five minutes, so deposits made from the live demo get credited without anyone
+# running a server. GitHub may start scheduled jobs late, especially on the hour.
+# KEEPER_SECRET is a testnet-only key (the contracts' attester) stored as a
+# repository Actions secret. It never appears in the repository.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keeper
+  cancel-in-progress: false
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --omit=dev
+      - name: Credit new deposits
+        env:
+          KEEPER_SECRET: ${{ secrets.KEEPER_SECRET }}
+        run: npm run keeper

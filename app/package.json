@@ -16,7 +16,8 @@
     "add-token": "node scripts/add-token.js",
     "build": "node scripts/build-site.js",
     "refresh": "node scripts/refresh.js",
-    "upgrade": "node scripts/upgrade.js"
+    "upgrade": "node scripts/upgrade.js",
+    "keeper": "node scripts/keeper.js"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
