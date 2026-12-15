@@ -74,7 +74,7 @@ export function renderCustomers(list, code) {
 // ---------- deposits (console) ----------
 
 const STATUS = {
-  credited: "Credited", pending: "Pending", refunded: "Refunded", error: "Error",
+  credited: "Credited", deposited: "Paid via contract", pending: "Pending", refunded: "Refunded", error: "Error",
   "unknown-customer": "Unknown customer", unattributed: "No customer ID",
 };
 
@@ -99,6 +99,7 @@ export function describeEvent(e, tokens) {
   const dest = (to, id) => short(to, 4) + (id !== null && id !== undefined ? " (id " + id + ")" : "");
   switch (e.name) {
     case "credited": return { label: "Credit", text: "customer " + t[0] + " +" + amt(x.amount, t[1]) };
+    case "deposited": return { label: "Deposit", text: "customer " + t[0] + " +" + amt(x.amount, t[1]) + " paid via contract by " + short(x.from, 4) + " (no attester)" };
     case "paid_out": return { label: "Payout", text: "customer " + t[0] + " → " + dest(x.to, x.to_muxed_id) + " " + amt(x.amount, t[1]) };
     case "moved": return { label: "Move", text: "customer " + t[0] + " → customer " + t[1] + " " + amt(x.amount, x.token) };
     case "refunded": return { label: "Refund", text: "→ " + dest(x.to, x.to_muxed_id) + " " + amt(x.amount, t[0]) };

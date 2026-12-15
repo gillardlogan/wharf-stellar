@@ -110,3 +110,26 @@ test("follows the cursor after the first scan", async () => {
   assert.ok(rpc.calls.every((c) => c.cursor && !c.startLedger));
   assert.deepEqual(rpc.credits.map((c) => c.customer), ["1001", "1002"]);
 });
+
+test("trustless deposits are recorded as settled and never credited again", async () => {
+  // Wharf.deposit emits the SAC transfer (to the plain contract address, no
+  // to_muxed_id) and then its own "deposited" event in the same transaction.
+  const t = transfer("e9", 2300, 50000000, null);
+  const deposited = {
+    id: "e9b", ledger: 2300, txHash: t.txHash, ledgerClosedAt: t.ledgerClosedAt, contractId: WHARF,
+    topic: [xdr.ScVal.scvSymbol("deposited"), nativeToScVal(1002n, { type: "u64" }), new Address(XLM).toScVal()],
+    value: xdr.ScVal.scvMap([
+      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("amount"), val: nativeToScVal(50000000n, { type: "i128" }) }),
+      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("balance"), val: nativeToScVal(50000000n, { type: "i128" }) }),
+      new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("from"), val: new Address(PAYER).toScVal() }),
+    ]),
+  };
+  for (const order of [[t, deposited], [deposited, t]]) {
+    const rpc = stubRpc(order);
+    const store = new Store(null);
+    await watcher(rpc, store).poll();
+    assert.equal(rpc.credits.length, 0);
+    assert.equal(store.data.deposits.e9.status, "deposited");
+    assert.equal(store.data.deposits.e9.customer, "1002");
+  }
+});

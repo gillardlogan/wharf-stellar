@@ -98,6 +98,12 @@ await watcher.poll();
 for (const c of [1001, 1002, 1003]) console.log("   balance " + c + " = " + fromStroops(await W.balanceOf(wharf, c, XLM)) + " XLM");
 credits(store, "");
 
+step("3b. Contract-aware payers skip the attester: Wharf.deposit moves the tokens and credits in one call");
+const before1003 = await W.balanceOf(wharf, 1003, XLM);
+ok("1003 pays 2 XLM by calling deposit() (trustless, no attester)", await W.depositDirect(payer, wharf, 1003, X("2"), XLM));
+console.log("   balance 1003 = " + fromStroops(await W.balanceOf(wharf, 1003, XLM)) + " XLM (was " + fromStroops(before1003) + ", credited in the same transaction)");
+await watcher.poll();
+
 step("4. Safety rails the contract enforces (attester cannot cheat)");
 await expectFail("credit with no backing deposit", () => W.credit(attester, wharf, 1001, X("500"), randomBytes(32), XLM), "Unbacked");
 const credited = Object.values(store.data.deposits).find((d) => d.status === "credited");

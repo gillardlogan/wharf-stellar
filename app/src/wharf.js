@@ -13,6 +13,10 @@ export const balanceOf = (wharfId, customer, token) =>
 export const deposit = (payer, wharfId, customer, amount, token) =>
   invoke(payer, token, "transfer", [sv.addr(payer.publicKey()), sv.addr(depositAddress(wharfId, customer)), sv.i128(amount)]);
 
+/** Trustless path: the payer calls Wharf.deposit, which moves the tokens and credits in one call. */
+export const depositDirect = (payer, wharfId, customer, amount, token) =>
+  invoke(payer, wharfId, "deposit", [sv.addr(payer.publicKey()), sv.u64(customer), sv.addr(token), sv.i128(amount)]);
+
 export const payout = (operator, wharfId, customer, to, amount, token) =>
   invoke(operator, wharfId, "payout", [sv.u64(customer), sv.addr(token), sv.addr(to), sv.i128(amount)]);
 

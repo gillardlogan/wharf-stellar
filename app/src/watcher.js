@@ -5,7 +5,8 @@
 // event's to_muxed_id (CAP-84), and calls Wharf.credit with a reference derived
 // from the event ID. The contract itself enforces that the credit is backed and
 // not a replay, so a buggy or restarted watcher cannot double-credit or create
-// unbacked balances.
+// unbacked balances. Deposits made through the trustless Wharf.deposit call
+// are already credited by the contract; the watcher only records them.
 //
 // Scanning: the first scan walks from the start ledger to now in windows of
 // about 8,000 ledgers (RPC rejects wider getEvents ranges), clamped to what the
@@ -128,6 +129,12 @@ export class Watcher {
       d.events.push({ id: e.id, txHash: e.txHash, ledger: e.ledger, at: e.ledgerClosedAt, name: String(topics[0]), topics: topics.slice(1).map(String), data: value });
       if (d.events.length > 500) d.events.splice(0, d.events.length - 500);
       // Keep deposit status in step with what the contract did.
+      // A trustless deposit: the payer called Wharf.deposit, which moved the
+      // tokens and credited the customer itself. Mark its transfer as settled.
+      if (topics[0] === "deposited") {
+        const dep = Object.values(d.deposits).find((x) => x.txHash === e.txHash && x.token === String(topics[2]) && x.amount === String(value.amount));
+        if (dep) { dep.status = "deposited"; dep.customer = String(topics[1]); dep.settleTx = e.txHash; delete dep.error; }
+      }
       if (topics[0] === "credited" || topics[0] === "refunded") {
         const ref = Buffer.from(value.deposit_ref).toString("hex");
         const dep = Object.values(d.deposits).find((x) => x.ref === ref);
@@ -139,11 +146,13 @@ export class Watcher {
     if (d.deposits[e.id]) return;
     const amount = typeof value === "object" && value !== null && "amount" in value ? value.amount : value;
     const muxed = typeof value === "object" && value !== null && value.to_muxed_id !== undefined ? value.to_muxed_id : null;
+    const direct = d.events.find((x) => x.name === "deposited" && x.txHash === e.txHash && x.topics[1] === contract);
     d.deposits[e.id] = {
       id: e.id, txHash: e.txHash, ledger: e.ledger, at: e.ledgerClosedAt, token: contract,
       from: String(topics[1]), amount: String(amount), customer: muxed === null ? null : String(muxed),
       ref: Buffer.from(depositRef(e.id)).toString("hex"), status: muxed === null ? "unattributed" : "pending",
     };
+    if (direct) Object.assign(d.deposits[e.id], { status: "deposited", customer: direct.topics[0], settleTx: e.txHash });
     this.log("deposit " + e.id + " customer=" + (muxed ?? "none") + " amount=" + amount + " token=" + contract.slice(0, 6));
   }
 
