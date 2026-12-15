@@ -9,7 +9,7 @@
 //                                  every KEEPER_EVERY_SECONDS (default 60) until
 //                                  the time is up
 //
-// GitHub Actions runs both (.github/workflows/keeper.yml and keeper-loop.yml).
+// GitHub Actions runs a single pass on a schedule (.github/workflows/keeper.yml).
 // Nothing is kept between runs: each starts with a fresh scan, and the
 // contract's ref_used check skips anything already credited or refunded.
 //

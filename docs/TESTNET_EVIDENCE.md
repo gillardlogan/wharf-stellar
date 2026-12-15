@@ -12,7 +12,7 @@ All on Stellar **testnet** (Protocol 30), from 15 December 2026 (the explorer sh
 | Partner Wharf | [`CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R`](https://stellar.expert/explorer/testnet/contract/CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R) |
 | Wasm all three run | `33b15a49bc240c16a6f052fd69d6a4eb90253a68898ed4bd625094d82e2edb26` (= sha256 of the committed `app/wasm/wharf.wasm`; adds `settle()`, `prove_reserves()`, customer owners and locks, see [ONCHAIN.md](ONCHAIN.md)). Merchant and partner were first deployed with `98abb960…a473`, upgraded in place to `6c3a38d5…9baa` (adds `deposit()`) and then to `33b15a49…db26` on 15 Dec 2026, keeping their IDs, balances and history; harbour was deployed with `33b15a49…db26`. Checked on-chain with `getContractWasmByContractId` at 16:55 NZDT. |
 | Harbour Wharf (third business, for cross-Wharf `settle()`) | [`CCFGZH2FHFYD6FBAYCZIX76K33MC3TMCQVV7PALIAGY72WBSDX6KTR25`](https://stellar.expert/explorer/testnet/contract/CCFGZH2FHFYD6FBAYCZIX76K33MC3TMCQVV7PALIAGY72WBSDX6KTR25) |
-| Attester | Keeper key `GC2E4VPIXBCHWMXBFRV6T7GTMFL334DZYAOYCPHG3UOYHHIBFKKXOZIN` (testnet only; its secret is a GitHub Actions secret), used by the [keeper loop](https://github.com/gillardlogan/wharf-stellar/actions/workflows/keeper-loop.yml) on GitHub Actions |
+| Attester | Keeper key `GC2E4VPIXBCHWMXBFRV6T7GTMFL334DZYAOYCPHG3UOYHHIBFKKXOZIN` (testnet only; its secret is a GitHub Actions secret), used by the hourly [keeper workflow](https://github.com/gillardlogan/wharf-stellar/actions/workflows/keeper.yml) |
 | Tokens | XLM (`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`), TESTUSD (`CDGJTTJ5ZDNY6SSCTNGGA3ABM2P7Q3Z4NFIISKGPWF7ADTCJ6BIIMAZZ`, self-issued testnet asset) |
 | Memo-comparison pooled account | `GASQ5AXA2WZ4GPBEVXIFVHVWUBPXIHKNYN6CLEX77WNPVPBOPGTGJ4JY` (a plain testnet account used only by the live demo's memo panel) |
 
@@ -178,7 +178,7 @@ A visitor-style run on the live site (headless Chromium on https://gillardlogan.
 | Browser wallet GD4LR…X2O6 pays 1 XLM to the Merchant W address for customer 1001 (ledger 6255843) | [78ab09f4…4945d](https://stellar.expert/explorer/testnet/tx/78ab09f497eb68aa666210607cef15f7e46099e688e1c2c003601a332bc4945d) | 15:47:48 |
 | Keeper GC2E4…OZIN credits customer 1001, 27 → 28 XLM (ledger 6255845) | [2d9d13a2…0bd7f](https://stellar.expert/explorer/testnet/tx/2d9d13a24b7a1575e1d2e48b6e71b7a01069a8b2674e06c0902845883610bd7f) | 15:47:58 |
 
-How the keeper runs: `keeper-loop.yml` is one Actions job that checks every minute for about 5 h 40 min, then starts its own next run. Its first run was started by hand (`workflow_dispatch`); after that it restarts itself, and an hourly schedule restarts it if the chain breaks. The 5-minute scheduled `keeper.yml` is a backstop. At the time of this payment GitHub had not yet started any scheduled run of either workflow (they were added about an hour earlier, and GitHub can delay schedules on new workflows), so this credit came from the loop, not from a cron run.
+How the keeper ran then: `keeper-loop.yml` was one Actions job that checked every minute and was meant to start its own next run after about 5 h 40 min. Its first run was started by hand (`workflow_dispatch`) at 15:38 NZDT. At the time of this payment GitHub had not started any scheduled run of either keeper workflow, so this credit came from that loop, not from a cron run. We cancelled the loop at 17:05 NZDT the same day and removed the workflow: a self-restarting all-day job is not what GitHub Actions is for. The hosted keeper is now the hourly `keeper.yml` schedule.
 
 A second visitor-style run at 16:39 NZDT, after the site started showing how long the keeper takes:
 
@@ -187,7 +187,7 @@ A second visitor-style run at 16:39 NZDT, after the site started showing how lon
 | Browser wallet GAIXJ…BSXQ pays 1 XLM to customer 1001's W address (ledger 6256462) | [4424e4ed…2f612f](https://stellar.expert/explorer/testnet/tx/4424e4edc58f2f09ce4720562c9daf91460fa53e81ae7f22bca69cc3552f612f) | 16:39:23 |
 | Keeper credits customer 1001, 30 → 31 XLM (ledger 6256473) | [4f42058e…96f59f2](https://stellar.expert/explorer/testnet/tx/4f42058ecb2e9e6f3a3c7cb8281a30c849bb7bdefb4df77dfac96bb5d96f59f2) | 16:40:18 |
 
-As of 16:45 NZDT GitHub had still not started any scheduled run of either keeper workflow (0 runs with event `schedule` about 2.5 hours after they were added), so every hosted credit so far came from the self-restarting loop.
+Both credits above came from the loop. GitHub started the first scheduled run of `keeper.yml` at 16:58:59 NZDT ([run list](https://github.com/gillardlogan/wharf-stellar/actions/workflows/keeper.yml)), about three hours after the workflow was added; it found nothing new to credit.
 
 ## Owner withdrawal, cross-Wharf settlement and proof of reserves (branch `feat/onchain`, 15 Dec 2026, about 16:35–16:50 NZDT)
 
