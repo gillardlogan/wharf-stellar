@@ -398,3 +398,84 @@ fn credit_without_auth_panics() {
         &BytesN::from_array(&env, &[1; 32]),
     );
 }
+
+// ----- trustless deposit ----------------------------------------------------
+
+#[test]
+fn trustless_deposit_moves_tokens_and_credits_in_one_call() {
+    let s = setup();
+    let payer = Address::generate(&s.env);
+    s.sac.mint(&payer, &700);
+    let bal = s.wharf.deposit(&payer, &1001, &s.token.address, &500);
+    assert_eq!(bal, 500);
+    let auths = s.env.auths();
+    assert_eq!(auths.len(), 1);
+    assert_eq!(auths[0].0, payer, "only the payer signs; no attester");
+    assert_eq!(s.token.balance(&payer), 200);
+    assert_eq!(s.token.balance(&s.wharf_id), 500);
+    assert_eq!(s.wharf.balance(&1001, &s.token.address), 500);
+    assert_eq!(s.wharf.owed(&s.token.address), 500);
+    assert_eq!(s.wharf.surplus(&s.token.address), 0);
+    // A second deposit adds to the same balance.
+    assert_eq!(s.wharf.deposit(&payer, &1001, &s.token.address, &200), 700);
+}
+
+#[test]
+fn trustless_deposit_does_not_free_surplus_for_a_fake_credit() {
+    let s = setup();
+    let payer = Address::generate(&s.env);
+    s.sac.mint(&payer, &100);
+    s.wharf.deposit(&payer, &7, &s.token.address, &100);
+    // The deposit is already owed, so an attester can't credit it again.
+    assert_eq!(
+        s.wharf
+            .try_credit(&7, &s.token.address, &100, &r(&s.env, 3)),
+        Err(Ok(ce(Error::Unbacked)))
+    );
+    assert_eq!(
+        s.wharf.try_refund_unattributed(
+            &s.token.address,
+            &MuxedAddress::from(payer.clone()),
+            &1,
+            &r(&s.env, 4)
+        ),
+        Err(Ok(ce(Error::InsufficientSurplus)))
+    );
+}
+
+#[test]
+fn trustless_deposit_rejects_bad_input_and_pause() {
+    let s = setup();
+    let payer = Address::generate(&s.env);
+    s.sac.mint(&payer, &100);
+    assert_eq!(
+        s.wharf.try_deposit(&payer, &1, &s.token.address, &0),
+        Err(Ok(ce(Error::InvalidAmount)))
+    );
+    assert!(
+        s.wharf
+            .try_deposit(&payer, &1, &s.token.address, &101)
+            .is_err(),
+        "more than the payer holds"
+    );
+    s.wharf.set_paused(&true);
+    assert_eq!(
+        s.wharf.try_deposit(&payer, &1, &s.token.address, &10),
+        Err(Ok(ce(Error::Paused)))
+    );
+    assert_eq!(s.token.balance(&payer), 100, "nothing moved");
+}
+
+#[test]
+#[should_panic]
+fn trustless_deposit_without_payer_auth_panics() {
+    let env = Env::default();
+    let admin = Address::generate(&env);
+    let id = env.register(Wharf, (&admin, &admin, &admin));
+    let sac = env.register_stellar_asset_contract_v2(Address::generate(&env));
+    let payer = Address::generate(&env);
+    env.mock_all_auths();
+    StellarAssetClient::new(&env, &sac.address()).mint(&payer, &10);
+    env.set_auths(&[]);
+    WharfClient::new(&env, &id).deposit(&payer, &1, &sac.address(), &10);
+}

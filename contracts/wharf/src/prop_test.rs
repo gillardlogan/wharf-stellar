@@ -1,6 +1,7 @@
 //! Randomised invariant test ("property test" without extra dependencies).
 //!
-//! Runs long random sequences of deposits, honest and dishonest credits,
+//! Runs long random sequences of deposits (to W addresses and through the
+//! trustless 'deposit' call), honest and dishonest credits,
 //! payouts, batch payouts, internal moves, refunds and day changes, on two
 //! tokens at once, and after every step checks:
 //!   - held == owed + surplus and surplus >= 0 (so held >= owed),
@@ -76,8 +77,8 @@ fn check(env: &Env, w: &WharfClient, id: &Address, t: &Tok, step: usize, seed: u
 }
 
 /// Runs one seed; returns how many credits, payouts, batches, moves and refunds succeeded.
-fn run(seed: u64, steps: usize) -> [u32; 5] {
-    let mut ok = [0u32; 5];
+fn run(seed: u64, steps: usize) -> [u32; 6] {
+    let mut ok = [0u32; 6];
     let env = Env::new_with_config(EnvTestConfig {
         capture_snapshot_at_drop: false,
     });
@@ -116,7 +117,7 @@ fn run(seed: u64, steps: usize) -> [u32; 5] {
         let ti = rng.below(2) as usize;
         let c = rng.below(CUSTOMERS);
         let c2 = rng.below(CUSTOMERS);
-        match rng.below(8) {
+        match rng.below(9) {
             // Customer (or stranger with an unknown ID) pays a W address.
             0 | 1 => {
                 let t = &mut toks[ti];
@@ -196,6 +197,18 @@ fn run(seed: u64, steps: usize) -> [u32; 5] {
                     ok[3] += 1;
                 }
             }
+            // Trustless deposit: the payer calls the contract (sometimes with a bad amount).
+            7 => {
+                let t = &mut toks[ti];
+                let payer = Address::generate(&env);
+                let held = 1 + rng.below(2_000) as i128;
+                t.sac.mint(&payer, &held);
+                let amt = rng.amount(held.min(2_000));
+                if w.try_deposit(&payer, &c, &t.token.address, &amt).is_ok() {
+                    t.bal[c as usize] += amt;
+                    ok[5] += 1;
+                }
+            }
             // Refund an uncredited deposit, or a new day starts.
             _ => {
                 if rng.below(3) == 0 {
@@ -230,15 +243,17 @@ fn run(seed: u64, steps: usize) -> [u32; 5] {
 
 #[test]
 fn held_always_covers_owed_under_random_operations() {
-    let mut total = [0u32; 5];
+    let mut total = [0u32; 6];
     for seed in [1u64, 2, 3, 0xDEAD_BEEF, 0x5EED_0001, 42, 7, 2026] {
         let ok = run(seed, 250);
-        for i in 0..5 {
+        for i in 0..6 {
             total[i] += ok[i];
         }
     }
     // The sequences must exercise the success paths, not only the rejections.
-    std::println!("successful credits, payouts, batches, moves, refunds: {total:?}");
+    std::println!(
+        "successful credits, payouts, batches, moves, refunds, trustless deposits: {total:?}"
+    );
     assert!(
         total.iter().all(|n| *n > 0),
         "an operation never succeeded: {total:?}"

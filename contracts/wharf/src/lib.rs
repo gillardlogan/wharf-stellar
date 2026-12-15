@@ -24,6 +24,10 @@
 //! * Unattributable deposits (wrong or unknown ID) are **refundable** from the
 //!   surplus instead of being lost.
 //!
+//! Payers that can call a contract don't need the attester at all:
+//! 'deposit(from, customer, token, amount)' moves the tokens and credits the
+//! customer in one call.
+//!
 //! Payouts accept a 'MuxedAddress', so one transaction can pay many exchange
 //! customers (M...) and many contract sub-accounts (W...) at once, which classic
 //! memos cannot do because a transaction carries only one memo.
@@ -120,6 +124,20 @@ pub struct Credited {
     pub token: Address,
     pub amount: i128,
     pub deposit_ref: BytesN<32>,
+    pub balance: i128,
+}
+
+/// A customer paid in through 'deposit' and was credited in the same call.
+/// No attester was involved.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Deposited {
+    #[topic]
+    pub customer: u64,
+    #[topic]
+    pub token: Address,
+    pub from: Address,
+    pub amount: i128,
     pub balance: i128,
 }
 
@@ -239,6 +257,39 @@ impl Wharf {
             token,
             amount,
             deposit_ref,
+            balance,
+        }
+        .publish(&env);
+        balance
+    }
+
+    // ----- anyone (trustless path) --------------------------------------
+
+    /// Pay 'amount' of 'token' from 'from' and credit 'customer' in the same
+    /// call. The contract itself moves the tokens, so no attester is needed
+    /// and the credit is backed by construction. Contract-aware wallets and
+    /// apps use this; plain wallets keep paying the customer's W address.
+    ///
+    /// The tokens are sent to the contract's plain address (not its W
+    /// address), so the transfer event carries no 'to_muxed_id' and a watcher
+    /// cannot mistake it for a deposit that still needs crediting.
+    pub fn deposit(env: Env, from: Address, customer: u64, token: Address, amount: i128) -> i128 {
+        from.require_auth();
+        Self::not_paused(&env);
+        positive(&env, amount);
+        let me = env.current_contract_address();
+        if from == me {
+            panic_with_error!(&env, Error::SelfPayout);
+        }
+        token::Client::new(&env, &token).transfer(&from, &me, &amount);
+        Self::set_owed(&env, &token, Self::owed_of(&env, &token) + amount);
+        let balance = Self::bal_of(&env, customer, &token) + amount;
+        Self::set_bal(&env, customer, &token, balance);
+        Deposited {
+            customer,
+            token,
+            from,
+            amount,
             balance,
         }
         .publish(&env);
