@@ -479,3 +479,5 @@ fn bump_instance(env: &Env) {
 
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod prop_test;
