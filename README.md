@@ -70,7 +70,7 @@ At least eight other Full Orbit entries use W addresses, and the hackathon's own
 | [MuxOrbit](https://github.com/ragna999/muxorbit) (79e90b9) | invoice | – | – (off-chain) | – | [yes](https://muxorbit.vercel.app) | 3 | partial payments, HMAC-signed webhooks, fulfil-once store demo |
 | [Lattis](https://github.com/cecon123/lattis) (b28a1ca) | channel | `deposit_muxed()` | – | routed totals per channel | [yes](https://cecon123.github.io/lattis/) | 8 | post-quantum hybrid (ML-DSA-65 + Ed25519) treasury |
 
-Where Wharf is ahead: it is the only one built as a business-wide customer ledger with payout guard rails (backed credits, single-use deposit refs, per-token daily limits, atomic batch payouts to M and W addresses), with both pay-in paths proven on testnet. Where others are ahead: Inlet's invoicing product and passkey onboarding, Doorbell's per-customer rules and post-quantum recovery, Landfall's cross-chain pay-in, and the customer-owned withdrawals in MuxPay and Doorbell, which Wharf doesn't have yet.
+Where Wharf is strongest: a business-wide customer ledger across tokens with treasury-level guard rails (backed credits, single-use deposit refs, per-token daily limits, atomic batch payouts to M and W addresses), with both pay-in paths proven on testnet. Where others are ahead: Inlet's invoicing product and passkey onboarding, Doorbell's per-customer rules and post-quantum recovery, Landfall's cross-chain pay-in, and the customer-owned withdrawals in MuxPay and Doorbell, which Wharf doesn't have yet.
 
 ## How it works
 
