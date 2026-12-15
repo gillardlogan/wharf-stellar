@@ -45,6 +45,18 @@ Example deposit address (customer 1001 on the merchant contract):
 
 First deployment, via the CLI: deploy [a3f6e8da…](https://stellar.expert/explorer/testnet/tx/a3f6e8da694d6a40912d8561a41b0b54ce9b4172e8943c03657e4251a02a5b61) / [acc80914…](https://stellar.expert/explorer/testnet/tx/acc809143f074030c4864f0680a86d7604d79fdc95b78b606027d6080991a8cd), and a first 25 XLM payment to a W address [5193626e…](https://stellar.expert/explorer/testnet/tx/5193626efc5a7d15d1e2449f3b6d8fecfeeee1f3203e3a152a322fbac0eeffd5) whose transfer event reads `{ amount: 250000000, to_muxed_id: 42 }`.
 
+## Clean-clone run (what a judge would do)
+
+`git clone` into an empty folder, then `./run-demo.sh`: installed, passed the 10 unit tests, deployed fresh contracts and ran the whole demo with no manual steps. Books ended at held 12 = owed 12, surplus 0.
+
+| What | ID / tx |
+|---|---|
+| Merchant Wharf | [`CDBIKKBBJZMA7EPZYO3VD3WIZ7UAT6YS742EKT5UKXNA4FWV6ISSBWOO`](https://stellar.expert/explorer/testnet/contract/CDBIKKBBJZMA7EPZYO3VD3WIZ7UAT6YS742EKT5UKXNA4FWV6ISSBWOO) |
+| Partner Wharf | [`CDALIOMGAOE6Q6IBHBWUHMRHQYXPEXGTWH5VDNXPZSDD5GPIIPPVTFVO`](https://stellar.expert/explorer/testnet/contract/CDALIOMGAOE6Q6IBHBWUHMRHQYXPEXGTWH5VDNXPZSDD5GPIIPPVTFVO) |
+| Batch payout to M + W | [377044b0d3…](https://stellar.expert/explorer/testnet/tx/377044b0d3762aa0a9f7f4ca5684d3c9eb2877f4c003692141debb9a04057964) |
+| Partner credits customer 55 | [2b40fe113e…](https://stellar.expert/explorer/testnet/tx/2b40fe113edbeb267c89b0d60b671e643feb26f091d3f8e84ec0ebf5b56966e7) |
+| Refund of wrong-ID deposit | [0880c2ef77…](https://stellar.expert/explorer/testnet/tx/0880c2ef771270e830493567c657e89becd7a9d38737a8c6a599e97ae3b4acee) |
+
 ## Expected rejections (simulated, so no tx hash)
 
 The demo also shows the contract refusing, with named errors: a credit with no backing deposit (`Unbacked`), a replayed deposit reference (`RefAlreadyUsed`), a payout past the daily limit (`DailyLimitExceeded`) and a payout above a customer's balance (`InsufficientBalance`). Run `npm run demo` to see them against your own fresh deployment.

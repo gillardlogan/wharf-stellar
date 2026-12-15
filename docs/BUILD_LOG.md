@@ -14,3 +14,4 @@ Times are NZDT (UTC+13).
 - 14:20 Console (server + web UI) and 10 offline JS tests. Tested every API route against testnet; deposit from the UI was auto-credited.
 - 14:30 Watcher catch-up test: credited deposits the crashed run missed, skipped already-credited ones, refunded the unknown-ID deposit. Books balance: held = owed = 36.5 XLM.
 - 14:40 README, AGENTS.md, evidence, license.
+- 14:50 Clean-clone test: `git clone` + `./run-demo.sh` in an empty folder ran end to end on testnet (`CDBIKKBB…`). Added to the evidence.
