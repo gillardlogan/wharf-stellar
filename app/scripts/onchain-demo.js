@@ -4,7 +4,7 @@
 // reconcile() and prove_reserves(). 'upgrade' uploads app/wasm/wharf.wasm and
 // upgrades WHARF_ID and PARTNER_WHARF_ID in place (admin key), then re-sets
 // each token's daily limit (same value) so the token joins the proof of reserves.
-import { Address, Contract, Keypair, Operation, TransactionBuilder, authorizeEntry, hash, rpc, scValToNative } from "@stellar/stellar-sdk";
+import { Address, Contract, Keypair, Operation, TransactionBuilder, authorizeEntry, hash, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { createHash, randomBytes } from "node:crypto";
@@ -37,14 +37,19 @@ async function invokeMulti(source, signers, contractId, method, args) {
   if (rpc.Api.isSimulationError(sim)) throw new Error(method + " simulation: " + sim.error);
   const until = (await server.getLatestLedger()).sequence + 100;
   const auth = [];
-  for (const e of sim.result.auth) {
-    if (e.credentials().switch().name !== "sorobanCredentialsAddress") { auth.push(e); continue; }
-    const who = Address.fromScAddress(e.credentials().address().address()).toString();
+  for (const raw of sim.result.auth) {
+    const e = typeof raw === "string" ? xdr.SorobanAuthorizationEntry.fromXDR(raw, "base64") : raw;
+    // stellar-sdk 17 exposes XDR fields as properties; Protocol 30 uses address_v2 credentials.
+    const cred = typeof e.credentials === "function" ? e.credentials() : e.credentials;
+    const inner = cred.addressV2 ?? cred.address;
+    if (!inner) { auth.push(e); continue; } // source-account credentials
+    let who;
+    try { who = Address.fromScAddress(inner.address).toString(); } catch { who = JSON.parse(JSON.stringify(inner.address)); }
     const kp = signers.find((k) => k.publicKey() === who);
     if (!kp) throw new Error("no signer for " + who);
     auth.push(await authorizeEntry(e, kp, until, TESTNET.passphrase));
   }
-  let tx = await mk(Operation.invokeHostFunction({ func: call.body().invokeHostFunctionOp().hostFunction(), auth }));
+  let tx = await mk(Operation.invokeContractFunction({ contract: contractId, function: method, args, auth }));
   const sim2 = await server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim2)) throw new Error(method + " re-simulation: " + sim2.error);
   tx = rpc.assembleTransaction(tx, sim2).build();
@@ -57,7 +62,15 @@ async function invokeMulti(source, signers, contractId, method, args) {
 }
 
 async function wasmOf(id) { return createHash("sha256").update(await server.getContractWasmByContractId(id)).digest("hex"); }
-async function fundedKey(label) { const k = Keypair.random(); await friendbot(k.publicKey()); console.log(label.padEnd(10), k.publicKey()); return k; }
+// Throwaway testnet keys are kept in app/data (gitignored) so a run can resume.
+const KEYS = join(APP_DIR, "data", "onchain-keys.json");
+async function fundedKey(label) {
+  const saved = existsSync(KEYS) ? JSON.parse(readFileSync(KEYS, "utf8")) : {};
+  if (saved[label]) { const k = Keypair.fromSecret(saved[label]); console.log(label.padEnd(10), k.publicKey(), "(saved)"); return k; }
+  const k = Keypair.random(); await friendbot(k.publicKey());
+  writeFileSync(KEYS, JSON.stringify({ ...saved, [label]: k.secret() }, null, 2), { mode: 0o600 });
+  console.log(label.padEnd(10), k.publicKey()); return k;
+}
 const leg = (customer, wharf, to_customer, amount) => sv.struct({ customer: sv.u64(customer), wharf: sv.addr(wharf), to_customer: sv.u64(to_customer), amount: sv.i128(amount) });
 
 const phase = process.argv[2] || "check";
@@ -88,14 +101,16 @@ if (phase === "check") {
   const stranger = await fundedKey("stranger");
   const C = 2001;
   // A third Wharf ("harbour"), so one settlement fans out to two other businesses.
+  let H = process.env.HARBOUR_ID;
+  if (!H) {
   const dep = await submitOp(admin, Operation.createCustomContract({
     address: new Address(admin.publicKey()), wasmHash: hash(wasm), salt: randomBytes(32),
     constructorArgs: [sv.addr(admin.publicKey()), sv.addr(operator.publicKey()), sv.addr(attester.publicKey())],
   }), "deploy harbour");
-  const H = dep.result; rec("deploy a third Wharf 'harbour' " + H, dep);
+  H = dep.result; rec("deploy a third Wharf 'harbour' " + H, dep);
   rec("harbour: set_daily_limit XLM 20", await invoke(admin, H, "set_daily_limit", [sv.addr(XLM), sv.i128(S(20))]));
-
-  rec("owner pays 10 XLM into customer " + C + " via trustless deposit()", await invoke(owner, M, "deposit", [sv.addr(owner.publicKey()), sv.u64(C), sv.addr(XLM), sv.i128(S(10))]));
+  }
+  if (!process.env.SKIP_DEPOSIT) rec("owner pays 10 XLM into customer " + C + " via trustless deposit()", await invoke(owner, M, "deposit", [sv.addr(owner.publicKey()), sv.u64(C), sv.addr(XLM), sv.i128(S(10))]));
   rec("bind_owner(" + C + ", owner): co-signed by operator AND owner", await invokeMulti(owner, [operator], M, "bind_owner", [sv.u64(C), sv.addr(owner.publicKey())]));
   try { await invoke(operator, M, "bind_owner", [sv.u64(C), sv.addr(operator.publicKey())]); console.log("UNEXPECTED rebind"); }
   catch (e) { console.log("re-bind by operator refused:", e.message.slice(0, 120)); log.push({ what: "operator re-bind refused (simulated)", note: e.message.slice(0, 200) }); }
