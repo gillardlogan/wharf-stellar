@@ -8,7 +8,7 @@ Wharf
 
 ## One-line pitch
 
-One contract, a million deposit addresses, no memos: every customer gets their own Stellar W address, and deposits become an on-chain ledger with guard rails.
+One contract, a million deposit addresses, no memos: every customer gets their own Stellar W address, deposits become an on-chain ledger with guard rails, `settle()` pays customers at other businesses atomically, and anyone can run `prove_reserves()`.
 
 ## Links
 
@@ -16,6 +16,8 @@ One contract, a million deposit addresses, no memos: every customer gets their o
 - Source code: https://github.com/gillardlogan/wharf-stellar
 - 90-second video: https://github.com/gillardlogan/wharf-stellar/blob/main/docs/wharf-demo.mp4
 - Testnet evidence: https://github.com/gillardlogan/wharf-stellar/blob/main/docs/TESTNET_EVIDENCE.md
+- On-chain features (settle, proof of reserves, owners): https://github.com/gillardlogan/wharf-stellar/blob/main/docs/ONCHAIN.md
+- Integrate in 10 lines: https://github.com/gillardlogan/wharf-stellar/blob/main/docs/INTEGRATION.md
 
 ## The problem
 
@@ -35,6 +37,9 @@ Exchanges, custodians, payment processors and payroll apps hold funds for many c
 
 Wharf gives every customer their own deposit address on a single Soroban contract. The customer ID *is* the address, so there is no memo to forget. The contract keeps an on-chain customer ledger with rules it enforces itself:
 
+- **`settle()`**: one atomic transaction pays customers at *other* Wharf-using businesses and credits them there, through each destination's own `deposit()`. Every leg lands or none does.
+- **`prove_reserves()`**: anyone, with no key, can check held ≥ owed for every token; the result is emitted with the head of a sha256 journal of every balance change, so outsiders can rebuild each customer's balance.
+- **Customer owners**: an owner key (co-signed when bound) can withdraw its own balance, lock out the operator, move to another Wharf, and withdraw even if the contract stays paused for 7 days.
 - A credit must be **backed**: the contract never owes customers more than the tokens it holds.
 - Each deposit can be credited **only once**, even if the watcher restarts or replays.
 - Payouts are capped by a **per-token daily limit**, so a stolen operator key can't drain the treasury in one go.
@@ -51,12 +56,12 @@ A Soroban contract can't read events, so for plain-wallet payments an off-chain 
 
 ## What's built
 
-- **Contract** (Rust, soroban-sdk 30.0.0): admin, operator and attester roles; backed, single-use `credit`; trustless `deposit` that pays and credits in one call; `payout` and atomic `batch_payout` to G, M, C or W addresses; `move_balance`; `refund_unattributed`; per-token daily limits; pause; upgrade. Works with any Stellar Asset Contract or SEP-41 token.
+- **Contract** (Rust, soroban-sdk 30.0.0): `settle()`, `prove_reserves()` and `reconcile()` with a balance journal; customer owners and locks; admin, operator and attester roles; backed, single-use `credit`; trustless `deposit` that pays and credits in one call; `payout` and atomic `batch_payout` to G, M, C or W addresses; `move_balance`; `refund_unattributed`; per-token daily limits; pause; upgrade. Works with any Stellar Asset Contract or SEP-41 token.
 - **Watcher** (Node.js): follows transfer events for up to four tokens, credits from `to_muxed_id`, scans in RPC-sized windows, and recovers from restarts and expired cursors.
 - **Live demo and console**: one static front end. On GitHub Pages it reads the contracts straight from testnet RPC, and visitors can pay a customer from a throwaway browser wallet (funded by friendbot): to the customer's W address, where the page decodes `to_muxed_id` from the transfer event and shows the keeper's credit when it lands; or through `deposit()`, credited in the same transaction. A side-by-side panel sends a memo payment with the memo forgotten or mistyped next to a W-address payment, so the problem and the fix are visible in one click. Run locally with `npm start`, it becomes an operator console where every button is a real testnet transaction.
 - **Keeper**: a GitHub Actions job runs the watcher, checking every minute, and credits W-address deposits, using a testnet-only attester key stored as an Actions secret. It restarts itself every few hours, with scheduled runs as a backstop.
 - **Two tokens**: XLM and TESTUSD, a self-issued testnet asset wrapped as a Stellar Asset Contract (a stand-in for a stablecoin, with no value). Each token has its own daily limit, and one customer address receives both.
-- **Tests and CI**: 22 Rust tests (21 unit tests plus a randomised invariant test of 2,000 operations checking `held >= owed`) and 42 offline JavaScript tests, plus a browser smoke test of the built site against a stubbed RPC. GitHub Actions runs them, checks the committed site bundle and runs a secret scan.
+- **Tests and CI**: 34 Rust tests (unit tests, tests of the on-chain features, and a randomised invariant test checking `held >= owed`) and 42 offline JavaScript tests, plus a browser smoke test of the built site against a stubbed RPC. GitHub Actions runs them, checks the committed site bundle and runs a secret scan.
 
 ## Tech stack
 
@@ -68,12 +73,13 @@ Rust and soroban-sdk 30 (wasm32v1-none), Stellar CLI 30, Node.js 22 with @stella
 |---|---|
 | Merchant Wharf (shown in the live demo) | `CA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EU5YQ` |
 | Partner Wharf (receives a W payout) | `CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R` |
+| Harbour Wharf (third business, receives cross-Wharf settle() legs) | `CCFGZH2FHFYD6FBAYCZIX76K33MC3TMCQVV7PALIAGY72WBSDX6KTR25` |
 | TESTUSD Stellar Asset Contract | `CDGJTTJ5ZDNY6SSCTNGGA3ABM2P7Q3Z4NFIISKGPWF7ADTCJ6BIIMAZZ` |
 | Native XLM Stellar Asset Contract | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` |
 
 Example deposit address (customer 1001 on the merchant contract): `WA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EUAAAAAAAAAAD5FVAY`
 
-The deployed wasm hash is `6c3a38d5a804b1ed6d8616371e81b30a2b9bcbe3d6f01c3c8a8a7de60de39baa`, the same as the committed `app/wasm/wharf.wasm` (the reference contracts were upgraded in place to add `deposit()`).
+The deployed wasm hash is `33b15a49bc240c16a6f052fd69d6a4eb90253a68898ed4bd625094d82e2edb26` on all three reference contracts, the same as the committed `app/wasm/wharf.wasm` (merchant and partner were upgraded in place, keeping their IDs and history).
 
 ## Limitations (honest)
 

@@ -10,9 +10,12 @@ Wharf is built for the businesses that line describes: **exchanges, custodians a
 - Payments from smart-wallet (contract) accounts can't carry a memo: "This kind of transaction doesn’t allow for the ‘memo’ field to be used" ([Sending and receiving with contract accounts](https://developers.stellar.org/docs/build/guides/transactions/send-and-receive-c-accounts)).
 - A pooled account gives up the ledger's guarantees: "You can no longer rely on the Stellar ledger to accumulate value, handle errors and atomicity, or manage transactions on an account-by-account basis" ([Pooled accounts: muxed accounts and memos](https://developers.stellar.org/docs/build/guides/transactions/pooled-accounts-muxed-accounts-memos)).
 
-Wharf puts the per-customer ledger back on-chain, in one contract, with one free W address per customer.
+Wharf puts the per-customer ledger back on-chain, in one contract, with one free W address per customer, and adds two things a pooled account can't do ([ONCHAIN.md](docs/ONCHAIN.md)):
 
-**Live demo (testnet, no install, pay a customer from your browser): https://gillardlogan.github.io/wharf-stellar/** · [90-second video](docs/wharf-demo.mp4) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [integrate in 10 lines](docs/INTEGRATION.md) · [security note](SECURITY.md)
+- **`settle()`: one atomic payment across businesses.** One transaction, one operator signature, up to 10 legs: each leg debits a customer here and credits a customer at *another* Wharf (another business) through that Wharf's own `deposit()`. Every leg lands, credited, or none does. [Testnet tx](docs/TESTNET_EVIDENCE.md#owner-withdrawal-cross-wharf-settlement-and-proof-of-reserves-branch-featonchain-15-dec-2026-about-16351650-nzdt).
+- **`prove_reserves()`: anyone can check the books.** No key needed. For every token it checks held ≥ owed, records the result and emits it with the head of a sha256 journal of every balance change, so an outsider can replay the events and rebuild every customer's balance.
+
+**Live demo (testnet, no install, pay a customer from your browser): https://gillardlogan.github.io/wharf-stellar/** · [90-second video](docs/wharf-demo.mp4) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [on-chain features](docs/ONCHAIN.md) · [integrate in 10 lines](docs/INTEGRATION.md) · [security note](SECURITY.md)
 
 ![Wharf live demo: typing customer IDs gives each one its own W address on the same contract](docs/wharf-demo.gif)
 
@@ -60,7 +63,7 @@ At least eight other Full Orbit entries use W addresses, and the hackathon's own
 
 | Entry | A W address is per | Pay by contract call | Plain W transfers booked on-chain | Per-customer balances in the contract | Hosted demo | Rust tests | Stands out for |
 |---|---|---|---|---|---|---|---|
-| **Wharf** | customer | `deposit()` | `credit()` by the keeper; contract checks it is backed and not already credited | yes, any token | yes: pay from a browser wallet, keeper credits within about a minute | 22 | daily payout limits, unattributed money refundable only from surplus, atomic batch payouts to M and W |
+| **Wharf** | customer | `deposit()` | `credit()` by the keeper; contract checks it is backed and not already credited | yes, any token | yes: pay from a browser wallet, keeper credits within about a minute | 34 | atomic cross-business `settle()` that credits each destination; `prove_reserves()` anyone can run, over every token, committing to a sha256 journal of balance changes; owner withdrawals and locks; daily payout limits |
 | [Inlet](https://github.com/nurettebayosa/inlet) (7d28b90) | invoice (one vault per freelancer) | `pay()` | `record_external()` by the owner; checks the vault holds the unbooked amount | per invoice | yes (passkey sign-up, /try split screen) | 27 | freelancer invoicing, passkeys and sponsored fees, receipts |
 | [Doorbell](https://github.com/Xclusivkhodes/doorbell) (499f010) | sub-account | `deposit()` | `credit()` by allow-listed keepers, with quarantine | yes | yes (dashboard, pay page, 5-minute keeper) | 60 | per-customer rules (save, split, lock, sweep), owner withdrawals, ML-DSA-65 recovery key |
 | [MuxPay](https://github.com/memekt511-a11y/muxpay) (f1bf438) | customer | `deposit()` | `credit_external()` by the operator | yes | – | 10 | customer-owner `withdraw()`, `reconcile()` |
@@ -70,7 +73,7 @@ At least eight other Full Orbit entries use W addresses, and the hackathon's own
 | [MuxOrbit](https://github.com/ragna999/muxorbit) (79e90b9) | invoice | – | – (off-chain) | – | [yes](https://muxorbit.vercel.app) | 3 | partial payments, HMAC-signed webhooks, fulfil-once store demo |
 | [Lattis](https://github.com/cecon123/lattis) (b28a1ca) | channel | `deposit_muxed()` | – | routed totals per channel | [yes](https://cecon123.github.io/lattis/) | 8 | post-quantum hybrid (ML-DSA-65 + Ed25519) treasury |
 
-Where Wharf is strongest: a business-wide customer ledger across tokens with treasury-level guard rails (backed credits, single-use deposit refs, per-token daily limits, atomic batch payouts to M and W addresses), with both pay-in paths proven on testnet. Where others are ahead: Inlet's invoicing product and passkey onboarding, Doorbell's per-customer rules and post-quantum recovery, Landfall's cross-chain pay-in, and the customer-owned withdrawals in MuxPay and Doorbell, which Wharf doesn't have yet.
+Where Wharf is strongest: a business-wide customer ledger across tokens with treasury-level guard rails, both pay-in paths proven on testnet, and two things we did not find in any other entry: a `settle()` that pays customers of *other* Wharf-using businesses and credits them in the same transaction, and a permissionless `prove_reserves()` that covers every token and commits to a hash of every balance change. Doorbell and MuxPay also expose liabilities (`liabilities()`, `reconcile()`) and customer-owner withdrawals; Wharf's owners must be co-signed and can lock out the operator (details in [ONCHAIN.md](docs/ONCHAIN.md)). Where others are ahead: Inlet's invoicing product and passkey onboarding, Doorbell's per-customer rules and post-quantum recovery, and Landfall's cross-chain pay-in.
 
 ## Screenshots
 
@@ -112,7 +115,7 @@ The invariant `held = owed + unattributed` (so `held ≥ owed`) is shown live in
 
 **Working on testnet**
 
-- **Contract** (`contracts/wharf`, Rust, soroban-sdk 30.0.0): roles (admin, operator, attester), backed and single-use `credit`, trustless `deposit` (pay and credit in one call, no attester), `payout` and atomic `batch_payout` to G/M/C/W, `move_balance`, `refund_unattributed`, per-token daily limits, pause, upgrade, views and typed events. Token-agnostic: any SAC or SEP-41 token.
+- **Contract** (`contracts/wharf`, Rust, soroban-sdk 30.0.0): cross-Wharf `settle()`, permissionless `prove_reserves()` and `reconcile()` with a balance journal, customer owners (`bind_owner`, `withdraw`, `set_locked`, `withdraw_to_wharf`, a 7-day pause escape hatch), roles (admin, operator, attester), backed and single-use `credit`, trustless `deposit` (pay and credit in one call, no attester), `payout` and atomic `batch_payout` to G/M/C/W, `move_balance`, `refund_unattributed`, per-token daily limits, pause, upgrade, views and typed events. Token-agnostic: any SAC or SEP-41 token.
 - **Watcher** (`app/src/watcher.js`): reads SAC transfer events for several tokens, credits from `to_muxed_id`, scans in RPC-sized windows, survives restarts and lost state (the contract's `ref_used` check), recovers from an expired cursor.
 - **Live site and console** (`app/ui` → `app/site`): one front end. Hosted, it reads contract views over RPC (so it doesn't depend on event history) and lets visitors pay customers from a throwaway browser wallet: to a W address, through `deposit()`, or the memo way for comparison. Under `npm start` it becomes the operator console: simulate deposits, payouts, CSV batches, internal moves, one-click refunds, deposit feed.
 - **Keeper** (`npm run keeper`): runs the watcher against the reference deployment and credits W-address deposits. On GitHub Actions it runs as one long job that checks every minute for about 5 h 40 min and then starts its own next run (`.github/workflows/keeper-loop.yml`); an hourly schedule restarts that chain if it breaks, and a 5-minute scheduled pass (`keeper.yml`) is a second backstop. Its testnet-only attester key is a repository Actions secret, never in the repo.
@@ -146,11 +149,11 @@ npm run build       # rebuild the static site into app/site
 Contract:
 
 ```bash
-cargo test                  # 22 tests: 21 unit tests + a randomised invariant test
+cargo test                  # 34 tests: unit tests, on-chain feature tests and a randomised invariant test
 stellar contract build      # stellar-cli 30.x; output target/wasm32v1-none/release/wharf.wasm
 ```
 
-The committed `app/wasm/wharf.wasm` has sha256 `6c3a38d5a804b1ed6d8616371e81b30a2b9bcbe3d6f01c3c8a8a7de60de39baa`, which is also the on-chain wasm hash of the reference deployments below (upgraded in place on 15 Dec 2026 to add `deposit()` with `npm run upgrade`). Rebuilding with the pinned toolchain gives the same hash.
+The committed `app/wasm/wharf.wasm` has sha256 `33b15a49bc240c16a6f052fd69d6a4eb90253a68898ed4bd625094d82e2edb26`, which is also the on-chain wasm hash of all three reference deployments below (merchant and partner were upgraded in place on 15 Dec 2026; history in [TESTNET_EVIDENCE.md](docs/TESTNET_EVIDENCE.md)). `rust-toolchain.toml` pins the toolchain that built it.
 
 Environment variables are listed in [`app/.env.example`](app/.env.example). `npm run setup` writes them all; the secrets are throwaway testnet keys, and `app/.env` is git-ignored. For a read-only console, set only `WHARF_ID`.
 
@@ -160,7 +163,7 @@ Environment variables are listed in [`app/.env.example`](app/.env.example). `npm
 
 Every contract ID and transaction, with what it proves: [docs/TESTNET_EVIDENCE.md](docs/TESTNET_EVIDENCE.md).
 
-- Reference merchant Wharf: [`CA7ITZC7…EU5YQ`](https://stellar.expert/explorer/testnet/contract/CA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EU5YQ) · partner Wharf: [`CBELQDJS…LJ7R`](https://stellar.expert/explorer/testnet/contract/CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R)
+- Reference merchant Wharf: [`CA7ITZC7…EU5YQ`](https://stellar.expert/explorer/testnet/contract/CA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EU5YQ) · partner Wharf: [`CBELQDJS…LJ7R`](https://stellar.expert/explorer/testnet/contract/CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R) · harbour Wharf: [`CCFGZH2F…TR25`](https://stellar.expert/explorer/testnet/contract/CCFGZH2FHFYD6FBAYCZIX76K33MC3TMCQVV7PALIAGY72WBSDX6KTR25)
 - TESTUSD Stellar Asset Contract: [`CDGJTTJ5…BIIMAZZ`](https://stellar.expert/explorer/testnet/contract/CDGJTTJ5ZDNY6SSCTNGGA3ABM2P7Q3Z4NFIISKGPWF7ADTCJ6BIIMAZZ)
 
 ## Repository layout

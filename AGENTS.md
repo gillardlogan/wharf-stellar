@@ -25,7 +25,7 @@ npm start          # console on 127.0.0.1:8787 (PORT/HOST to change)
 Contract (optional; Rust 1.91+, pinned to 1.100.1 by rust-toolchain.toml; stellar-cli 30.x to build the wasm):
 
 ```bash
-cd contracts/wharf && cargo test     # 22 tests (21 unit + randomised invariant)
+cd contracts/wharf && cargo test     # 34 tests (unit, on-chain features, randomised invariant)
 cd ../.. && stellar contract build   # output: target/wasm32v1-none/release/wharf.wasm
 ```
 
