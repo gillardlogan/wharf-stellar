@@ -1,0 +1,65 @@
+{
+  "mode": "live",
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "passphrase": "Test SDF Network ; September 2015",
+  "explorer": "https://stellar.expert/explorer/testnet",
+  "wharfs": [
+    {
+      "id": "CA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EU5YQ",
+      "label": "Merchant",
+      "customers": [
+        "1001",
+        "1002",
+        "1003"
+      ]
+    },
+    {
+      "id": "CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R",
+      "label": "Partner",
+      "customers": [
+        "55"
+      ]
+    }
+  ],
+  "tokens": [
+    {
+      "code": "XLM",
+      "id": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC"
+    },
+    {
+      "code": "TESTUSD",
+      "id": "CDGJTTJ5ZDNY6SSCTNGGA3ABM2P7Q3Z4NFIISKGPWF7ADTCJ6BIIMAZZ"
+    }
+  ],
+  "evidence": [
+    {
+      "tx": "a82fba17c686d1b65025081c625c0d7a4a8b1baf5b6788b8cdb99f46a279ebd0",
+      "what": "Customer 1001 pays 12 XLM to its W address; the transfer event carries to_muxed_id 1001"
+    },
+    {
+      "tx": "31f8a9f3e938d813992438ae2ee0de0641732906d3c12e6dafb0deed9c31eb51",
+      "what": "Watcher credits customer 1001 on-chain (+12 XLM)"
+    },
+    {
+      "tx": "1302a7a4670c7b9b78b50712013a249ce7d5c85baffb316743dbce0e52f607c0",
+      "what": "One atomic batch pays an exchange user (M…) and the partner's customer 55 (W…)"
+    },
+    {
+      "tx": "3e968192e12a3c6e209c9073ad9dce63be5cb124c116ca220e1dcdff0cce2b57",
+      "what": "Partner Wharf credits customer 55 from that batch's transfer event"
+    },
+    {
+      "tx": "af007de46735e0dd0f16165054b18babff87a090643cf801ec8d914f237ccc20",
+      "what": "Deposit to an unknown ID is refunded to its sender"
+    },
+    {
+      "tx": "313e27125b5a7bead479d51f27897c9574bc2483391c2becbe4177b4ce65096d",
+      "what": "TESTUSD (self-issued testnet asset) wrapped in its Stellar Asset Contract"
+    },
+    {
+      "tx": "52111014aa296a9da90b78285c07ce6ce960ef0c9c311fdd2b33eedfb986f347",
+      "what": "Merchant Wharf enables TESTUSD with its own daily limit"
+    }
+  ]
+}

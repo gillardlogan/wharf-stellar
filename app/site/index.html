@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wharf · one contract, a deposit address for every customer</title>
+<meta name="description" content="Wharf gives every customer their own Stellar deposit address on a single Soroban contract, using Protocol 30 muxed contract addresses (W…). Live testnet demo.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚓%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">⚓</span>
+    <div>
+      <h1>Wharf</h1>
+      <p>One Soroban contract, a deposit address for every customer.</p>
+    </div>
+  </div>
+  <div class="controls">
+    <label class="ctl">Treasury <select id="wharfSel" aria-label="Wharf contract"></select></label>
+    <div class="seg" id="tokenSeg" role="tablist" aria-label="Token"></div>
+    <span class="net" id="net">Testnet</span>
+  </div>
+</header>
+
+<div class="banner" id="banner" hidden></div>
+
+<main>
+  <section class="intro" id="intro">
+    <h2>Every customer gets their own address. The money lands in one contract.</h2>
+    <p>Protocol 30 added <b>muxed contract addresses</b>: a contract ID plus a 64-bit customer ID, written <code>W…</code>.
+      A normal token transfer to a W address lands in the Wharf contract, and the network records the customer ID in the transfer event.
+      Wharf turns that into an on-chain customer ledger with guard rails: credits must be backed by tokens the contract really holds, each deposit can be credited only once, and payouts are capped per day.</p>
+  </section>
+
+  <section class="cards" id="cards" aria-live="polite"></section>
+  <p class="invariant" id="invariant"></p>
+
+  <section class="grid">
+    <article class="panel">
+      <h3>Get a deposit address</h3>
+      <p class="hint">Type any customer ID. The address is computed in your browser: same contract, different ID.</p>
+      <label class="field">Customer ID <input id="cid" inputmode="numeric" autocomplete="off" value="1001"></label>
+      <div class="addr-box"><code id="waddr">…</code><span id="waddrCopy"></span></div>
+      <p class="hint" id="waddrParts"></p>
+      <p class="lookup" id="lookup"></p>
+      <div class="console-only" data-need="demoDeposit">
+        <label class="field">Simulate a customer payment <span class="row"><input id="depAmt" value="5" inputmode="decimal"><button type="button" id="depBtn">Send to this address</button></span></label>
+      </div>
+    </article>
+
+    <article class="panel">
+      <h3>Address inspector</h3>
+      <p class="hint">Paste any Stellar address. Wallets and exchanges need to accept W addresses now.</p>
+      <input id="insp" placeholder="G…, M…, C… or W… address" autocomplete="off" spellcheck="false">
+      <div id="inspOut" class="insp"></div>
+    </article>
+  </section>
+
+  <section class="grid">
+    <article class="panel">
+      <h3>Customers</h3>
+      <table><thead><tr><th>ID</th><th class="num">Balance</th><th>Deposit address</th></tr></thead><tbody id="custs"></tbody></table>
+    </article>
+
+    <article class="panel console-only" data-need="operate">
+      <h3>Pay out</h3>
+      <p class="hint">Send to a G account, an exchange user (M…), a contract (C…) or another business's customer (W…). The contract enforces the daily limit.</p>
+      <div class="row"><input id="poC" placeholder="Customer ID" inputmode="numeric"><input id="poAmt" placeholder="Amount" inputmode="decimal"></div>
+      <div class="row"><input id="poTo" placeholder="Destination address" spellcheck="false"><button type="button" id="poBtn">Pay</button></div>
+      <label class="field">Batch: one atomic transaction, up to 25 lines of <code>customer,destination,amount</code>
+        <textarea id="batch" rows="3" spellcheck="false"></textarea></label>
+      <button type="button" id="batchBtn">Send batch</button>
+      <h4>Move between customers</h4>
+      <div class="row"><input id="mvFrom" placeholder="From ID" inputmode="numeric"><input id="mvTo" placeholder="To ID" inputmode="numeric"><input id="mvAmt" placeholder="Amount" inputmode="decimal"><button type="button" class="ghost" id="mvBtn">Move</button></div>
+    </article>
+
+    <article class="panel live-only">
+      <h3>Verified on testnet</h3>
+      <p class="hint">Real transactions from the reference deployment. Each opens on stellar.expert, which keeps full history.</p>
+      <ul class="evidence" id="evidence"></ul>
+    </article>
+  </section>
+
+  <section class="panel console-only" data-need="console">
+    <h3>Incoming deposits</h3>
+    <table><thead><tr><th>Ledger</th><th>Customer</th><th class="num">Amount</th><th>From</th><th>Status</th><th></th></tr></thead><tbody id="deps"></tbody></table>
+  </section>
+
+  <section class="panel">
+    <h3>Contract activity</h3>
+    <p class="hint" id="evHint"></p>
+    <table><thead><tr><th>Ledger</th><th>Event</th><th>Detail</th><th>Tx</th></tr></thead><tbody id="evs"></tbody></table>
+  </section>
+</main>
+
+<footer>
+  <p>Wharf runs on Stellar <b>testnet</b> only. It is not audited: don't use it with real funds.
+    Built for Stellar Hacks: Full Orbit (December 2026) with AI assistance. <a href="https://github.com/gillardlogan/wharf-stellar" target="_blank" rel="noopener">Source on GitHub</a>.</p>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
