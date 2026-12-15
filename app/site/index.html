@@ -51,7 +51,7 @@
       <button type="button" id="payW">Send to their W address</button>
       <button type="button" class="ghost" id="payD">Pay via deposit() · instant</button>
     </div>
-    <p class="hint small-note"><b>W address:</b> what any wallet or exchange does; Wharf's keeper credits it within about 5 minutes. <b>deposit():</b> for contract-aware wallets; the contract credits it in the same transaction, no keeper. <span id="payHint" class="bad"></span></p>
+    <p class="hint small-note"><b>W address:</b> what any wallet or exchange does; Wharf's keeper, which checks every minute, credits it. <b>deposit():</b> for contract-aware wallets; the contract credits it in the same transaction, no keeper. <span id="payHint" class="bad"></span></p>
     <p class="keeper" id="keeperLine"></p>
     <ol class="steps" id="payLog" aria-live="polite"></ol>
   </section>

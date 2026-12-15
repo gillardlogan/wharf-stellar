@@ -72,7 +72,8 @@
   },
   "keeper": {
     "repo": "gillardlogan/wharf-stellar",
-    "workflow": "keeper.yml",
-    "everyMinutes": 5
+    "workflow": "keeper-loop.yml",
+    "everySeconds": 60,
+    "backupWorkflow": "keeper.yml"
   }
 }

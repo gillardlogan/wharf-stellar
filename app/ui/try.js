@@ -89,8 +89,9 @@ export function initTry({ info, config, getWharf, refresh, getState }) {
     const st = getState && getState();
     const c = st ? P.lastCredit(st.events) : null;
     const parts = [];
-    if (keeper) parts.push('Keeper: last run <a href="' + V.esc(keeper.url) + '" target="_blank" rel="noopener">' + P.ago(keeper.at) + " ago</a>" + (keeper.event === "schedule" ? " (scheduled)" : keeper.event ? " (" + V.esc(keeper.event === "workflow_dispatch" ? "manual" : keeper.event) + ")" : ""));
-    else parts.push("Keeper: a GitHub Actions job, about every " + config.keeper.everyMinutes + " minutes");
+    if (keeper && keeper.status === "in_progress") parts.push('Keeper: <a href="' + V.esc(keeper.url) + '" target="_blank" rel="noopener">running</a>, checking for deposits every minute');
+    else if (keeper) parts.push('Keeper: last run <a href="' + V.esc(keeper.url) + '" target="_blank" rel="noopener">' + P.ago(keeper.at) + " ago</a>");
+    else parts.push("Keeper: a GitHub Actions job that checks for deposits every minute");
     if (c) parts.push("last credit " + (c.at ? P.ago(c.at) + " ago" : "in ledger " + V.esc(c.ledger)) + ": " + V.esc(V.describeEvent(c, info.tokens).text) + " " + tx(c.txHash));
     $("keeperLine").innerHTML = parts.join(" · ") + '. <span class="mute">If a credit is slow, <b>Pay via deposit()</b> is instant.</span>';
   }
@@ -102,16 +103,14 @@ export function initTry({ info, config, getWharf, refresh, getState }) {
     log.set(f, "done", "Transfer event decoded: <code>to</code> = Wharf contract " + V.esc(V.short(t.to, 4)) +
       ", <code>to_muxed_id</code> = <b>" + V.esc(t.toMuxedId) + "</b>, amount " + V.esc(V.amount(t.amount)) + " XLM. The network itself recorded which customer paid.");
     const known = info.wharfs.find((x) => x.id === wharfId).customers.includes(String(t.toMuxedId));
-    const every = config.keeper ? config.keeper.everyMinutes : 5;
-    const k = log.add("wait", "Waiting for the keeper to credit customer " + V.esc(customer) + ". A scheduled GitHub Actions job runs Wharf's watcher about every " + every +
-      " minutes (GitHub sometimes starts it a few minutes late). You can leave this tab open." + (await keeperLine()));
+    const k = log.add("wait", "Waiting for the keeper to credit customer " + V.esc(customer) + ". The keeper, a GitHub Actions job running Wharf's watcher, checks every minute, so this usually takes one to two minutes. You can leave this tab open." + (await keeperLine()));
     const base = log;
     const ok = await P.waitForRef(view, wharfId, t.ref, {
       everyMs: 10000,
-      onTick: (ms) => base.set(k, "wait", "Waiting for the keeper to credit customer " + V.esc(customer) + " · " + V.esc(V.elapsed(ms)) + " so far. The keeper is a GitHub Actions job that runs Wharf's watcher about every " + every + " minutes; GitHub sometimes starts it a few minutes late."),
+      onTick: (ms) => base.set(k, "wait", "Waiting for the keeper to credit customer " + V.esc(customer) + " · " + V.esc(V.elapsed(ms)) + " so far. The keeper checks every minute; if it is between runs, the next one picks this up."),
     });
     if (!known) return;
-    if (!ok) { log.set(k, "bad", "Not credited yet after 45 minutes. The keeper may be paused; the deposit is safe in the contract and is credited on the next run."); return; }
+    if (!ok) { log.set(k, "bad", "Not credited yet after 45 minutes, so the keeper may be stopped. The money is safe in the contract, attributed to customer " + V.esc(customer) + " by its transfer event, and is credited when the keeper runs again."); return; }
     const st = await P.findSettlement(server, wharfId, sent.ledger, t.ref).catch(() => null);
     const after = await view(wharfId, "balance", [sv.u64(customer), sv.addr(xlm.id)]).catch(() => null);
     log.set(k, "done", "Credited by the keeper" + (st ? " in " + tx(st.txHash) : "") + ": customer " + V.esc(customer) + " " +
