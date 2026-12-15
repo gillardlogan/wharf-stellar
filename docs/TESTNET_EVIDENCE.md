@@ -2,9 +2,22 @@
 
 Repository: https://github.com/gillardlogan/wharf-stellar
 
-All on Stellar **testnet** (Protocol 30), 15 December 2026 (UTC dates on the explorer show 15 Dec 2026, 00:20–00:45 UTC). Built and deployed during the Full Orbit submission period.
+All on Stellar **testnet** (Protocol 30), from 15 December 2026 (the explorer shows UTC; New Zealand time is UTC+13). Built and deployed during the Full Orbit submission period. Sections are in the order the work happened; the table below is the **current state**.
 
-## Contracts
+## Current state
+
+| | |
+|---|---|
+| Merchant Wharf (the live demo's default) | [`CA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EU5YQ`](https://stellar.expert/explorer/testnet/contract/CA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EU5YQ) |
+| Partner Wharf | [`CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R`](https://stellar.expert/explorer/testnet/contract/CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R) |
+| Wasm both run | `6c3a38d5a804b1ed6d8616371e81b30a2b9bcbe3d6f01c3c8a8a7de60de39baa` (= sha256 of the committed `app/wasm/wharf.wasm`; adds `deposit()`). Both were first deployed with `98abb960…a473` and upgraded in place on 15 Dec 2026 (section "Trustless deposit()" below), keeping their IDs, balances and history. |
+| Attester | Keeper key `GC2E4VPIXBCHWMXBFRV6T7GTMFL334DZYAOYCPHG3UOYHHIBFKKXOZIN` (testnet only; its secret is a GitHub Actions secret), used by the scheduled [keeper workflow](https://github.com/gillardlogan/wharf-stellar/actions/workflows/keeper.yml) |
+| Tokens | XLM (`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`), TESTUSD (`CDGJTTJ5ZDNY6SSCTNGGA3ABM2P7Q3Z4NFIISKGPWF7ADTCJ6BIIMAZZ`, self-issued testnet asset) |
+| Memo-comparison pooled account | `GASQ5AXA2WZ4GPBEVXIFVHVWUBPXIHKNYN6CLEX77WNPVPBOPGTGJ4JY` (a plain testnet account used only by the live demo's memo panel) |
+
+Every hash in this file was checked against the network when it was recorded.
+
+## Contracts as first deployed (15 Dec 2026, 00:20–00:45 UTC)
 
 | Contract | ID |
 |---|---|
@@ -13,7 +26,7 @@ All on Stellar **testnet** (Protocol 30), 15 December 2026 (UTC dates on the exp
 | Wharf first deployment (Stellar CLI) | [`CDWBUYWBKW6LNOP7GUDGHSJR6OX6W6ZCJIRNJQMGY66T63WCL6W34T3C`](https://stellar.expert/explorer/testnet/contract/CDWBUYWBKW6LNOP7GUDGHSJR6OX6W6ZCJIRNJQMGY66T63WCL6W34T3C) |
 | Native XLM Stellar Asset Contract (testnet) | `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC` |
 
-Wasm hash for all three: `98abb960e16517ba8caa128d3c9ca814b7ca9e55ec45cbe1954403ac2cc2a473` (= sha256 of `app/wasm/wharf.wasm`).
+Wasm hash at first deployment, for all three: `98abb960e16517ba8caa128d3c9ca814b7ca9e55ec45cbe1954403ac2cc2a473`. The merchant and partner contracts now run `6c3a38d5…9baa` (upgraded in place, see below); the first CLI deployment `CDWBUY…34T3C` was never upgraded and still runs `98abb960`.
 
 Example deposit address (customer 1001 on the merchant contract):
 `WA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EUAAAAAAAAAAD5FVAY`
@@ -49,7 +62,7 @@ First deployment, via the CLI: deploy [a3f6e8da…](https://stellar.expert/explo
 
 ## Clean-clone run (what a judge would do)
 
-`git clone` into an empty folder, then `./run-demo.sh`: installed, passed the 10 unit tests, deployed fresh contracts and ran the whole demo with no manual steps. Books ended at held 12 = owed 12, surplus 0.
+`git clone` into an empty folder, then `./run-demo.sh`: installed, passed the offline tests (10 at the time), deployed fresh contracts and ran the whole demo with no manual steps. Books ended at held 12 = owed 12, surplus 0.
 
 | What | ID / tx |
 |---|---|
