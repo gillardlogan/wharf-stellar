@@ -167,3 +167,15 @@ A dedicated testnet-only keeper key `GC2E4VPIXBCHWMXBFRV6T7GTMFL334DZYAOYCPHG3UO
 | Memo vs W, left side: 1 XLM to the pooled account with the memo forgotten; the page reads the memo back from the ledger as "none", so the payment can't be attributed | [68a3b1e14f…](https://stellar.expert/explorer/testnet/tx/68a3b1e14ff2ce57d538064ea319da90693bf952f69d94f377a7f570ecdfd20d) |
 | Memo vs W, right side: 1 XLM to customer 1001's W address; the page decodes `to_muxed_id = 1001` from the transfer event | [87939be3b7…](https://stellar.expert/explorer/testnet/tx/87939be3b7256574308ae698f3dafc9405b03fa0d913b2b4019f50dc66652db2) |
 | The keeper, running in GitHub Actions ([run 49441933940](https://github.com/gillardlogan/wharf-stellar/actions/runs/49441933940)), credits that W payment to customer 1001 | [aeb754d8d1…](https://stellar.expert/explorer/testnet/tx/aeb754d8d1a77e7e8a2411857a087d5be1bf0d57ca83934b01df6c32f7f18299) |
+
+## Visitor payment credited by the hosted keeper (15 Dec 2026, 15:47 NZDT)
+
+A visitor-style run on the live site (headless Chromium on https://gillardlogan.github.io/wharf-stellar/, "Pay as a customer", W address): a fresh browser wallet sent 1 XLM to customer 1001's W address with no memo, and the hosted keeper credited it 10 seconds later. Nobody ran anything by hand between the two; the credit came from the keeper loop on GitHub Actions ([run 49448450097](https://github.com/gillardlogan/wharf-stellar/actions/runs/49448450097)).
+
+| Step | Transaction | Time (NZDT) |
+| --- | --- | --- |
+| Browser wallet GD4LR…X2O6 pays 1 XLM to the Merchant W address for customer 1001 (ledger 6255843) | [78ab09f4…4945d](https://stellar.expert/explorer/testnet/tx/78ab09f497eb68aa666210607cef15f7e46099e688e1c2c003601a332bc4945d) | 15:47:48 |
+| Keeper GC2E4…OZIN credits customer 1001, 27 → 28 XLM (ledger 6255845) | [2d9d13a2…0bd7f](https://stellar.expert/explorer/testnet/tx/2d9d13a24b7a1575e1d2e48b6e71b7a01069a8b2674e06c0902845883610bd7f) | 15:47:58 |
+
+How the keeper runs: `keeper-loop.yml` is one Actions job that checks every minute for about 5 h 40 min, then starts its own next run. Its first run was started by hand (`workflow_dispatch`); after that it restarts itself, and an hourly schedule restarts it if the chain breaks. The 5-minute scheduled `keeper.yml` is a backstop. At the time of this payment GitHub had not yet started any scheduled run of either workflow (they were added about an hour earlier, and GitHub can delay schedules on new workflows), so this credit came from the loop, not from a cron run.
+
