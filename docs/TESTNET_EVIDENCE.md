@@ -38,7 +38,7 @@ Example deposit address (customer 1001 on the merchant contract):
 | Partner's watcher credits its customer 55 (+5) from the to_muxed_id in the batch's transfer event | [3e968192e1…](https://stellar.expert/explorer/testnet/tx/3e968192e12a3c6e209c9073ad9dce63be5cb124c116ca220e1dcdff0cce2b57) |
 | refund_unattributed: 2 XLM back to the sender of the wrong-ID deposit | [af007de467…](https://stellar.expert/explorer/testnet/tx/af007de46735e0dd0f16165054b18babff87a090643cf801ec8d914f237ccc20) |
 | move_balance 1 XLM from 1003 to 1001 | [f68ed9d067…](https://stellar.expert/explorer/testnet/tx/f68ed9d0676ba945c1636622708fb81efc2abf762c39cba408e019a7c72de6c4) |
-| Console 'Simulate payment' button: 1003 pays 1.5 XLM; watcher in the server credits it automatically | [d158882e72…](https://stellar.expert/explorer/testnet/tx/d158882e722ab8e335a87645c806df879004c6653d155d1a31cecf5a5ddbe028) |
+| Console 'simulate payment' (sent through the console's JSON API; the page's own script was broken at the time, see BUILD_LOG): 1003 pays 1.5 XLM; the server's watcher credits it automatically | [d158882e72…](https://stellar.expert/explorer/testnet/tx/d158882e722ab8e335a87645c806df879004c6653d155d1a31cecf5a5ddbe028) |
 | …and the automatic credit | [5e622ecbf9…](https://stellar.expert/explorer/testnet/tx/5e622ecbf9e69713a9ea8c68b413a96431b55737ff9b53e6d2ce1775feacd270) |
 | Catch-up: restarted watcher found 3 deposits a crashed earlier run never credited and credited them (1001 +12) | [8d24ec54e6…](https://stellar.expert/explorer/testnet/tx/8d24ec54e6b66e800c60e66cac967fc3f2d0d2ee36ae435b29464235b187b27b) |
 | Catch-up credit 1002 +8 | [ddda85d5a2…](https://stellar.expert/explorer/testnet/tx/ddda85d5a2c4538fb5ff978d386b602fafc8b83952605c68370ad474a6eda2d2) |
@@ -66,3 +66,50 @@ The demo also shows the contract refusing, with named errors: a credit with no b
 ## Note on the first demo run
 
 The first `npm run demo` crashed after its four deposits because the RPC refused a `getEvents` scan that was too wide (fixed: the watcher now starts near the current ledger or a given start ledger). Those 25 XLM sat in the contract's surplus, visible in the console as unattributed, until a restarted watcher with `WATCH_START_LEDGER` caught up, credited the three valid deposits and left the unknown-ID one for refund. That is listed above as the catch-up transactions.
+
+## Second token: TESTUSD on the reference deployment (15 Dec 2026, about 13:50–14:16 NZDT)
+
+TESTUSD is a self-issued **testnet** asset (no value) that stands in for a stablecoin. Issuer `GDKXIBJUR5HBK4CO5QIMHQT6SOTYXG2HYPXBNALEY3V2R77QAOUCJVAU`, Stellar Asset Contract [`CDGJTTJ5ZDNY6SSCTNGGA3ABM2P7Q3Z4NFIISKGPWF7ADTCJ6BIIMAZZ`](https://stellar.expert/explorer/testnet/contract/CDGJTTJ5ZDNY6SSCTNGGA3ABM2P7Q3Z4NFIISKGPWF7ADTCJ6BIIMAZZ). Added with `npm run add-token`.
+
+| What it proves | Tx |
+|---|---|
+| Demo payer opens a TESTUSD trustline | [bd6441595a…](https://stellar.expert/explorer/testnet/tx/bd6441595aa194979604ff4961c8482d40303117a517f5bc4f7309c6eff3eb65) |
+| Issuer sends the payer 1,000 TESTUSD | [8a534cbdf8…](https://stellar.expert/explorer/testnet/tx/8a534cbdf86a6e55da829744ee4d4411158a5ba0ce5e6164c73264528167bc0f) |
+| TESTUSD wrapped in its Stellar Asset Contract | [313e27125b…](https://stellar.expert/explorer/testnet/tx/313e27125b5a7bead479d51f27897c9574bc2483391c2becbe4177b4ce65096d) |
+| Merchant Wharf enables TESTUSD with its own daily limit (40) | [52111014aa…](https://stellar.expert/explorer/testnet/tx/52111014aa296a9da90b78285c07ce6ce960ef0c9c311fdd2b33eedfb986f347) |
+| Partner Wharf enables TESTUSD (40) | [dec682680d…](https://stellar.expert/explorer/testnet/tx/dec682680d60f70ddb1d3dd333ac6bb5a7118908de85b5c82ddd9120bea15fe2) |
+
+Made from the console UI (`npm start`, TESTUSD tab, "Send to this address" button), each credited automatically by the console's watcher:
+
+| What it proves | Deposit | Watcher credit |
+|---|---|---|
+| Customer 1001 pays 50 TESTUSD to the same W address it uses for XLM | [80880ee2bc…](https://stellar.expert/explorer/testnet/tx/80880ee2bc258e6d4a9a0ab9cfe1780c9c1b2eddca1f52f76b93ea9303358f8e) | [af67c5de0a…](https://stellar.expert/explorer/testnet/tx/af67c5de0a24c4b9e05c7f541b0da0672f6a62f68a87f5f34af1878b67140d05) |
+| Customer 1002 pays 20 TESTUSD | [585d1d583e…](https://stellar.expert/explorer/testnet/tx/585d1d583ea17a643e5b48fdedcb2e09ea09f865aedc57bb801acf628bf99a2c) | [12d3cb7c62…](https://stellar.expert/explorer/testnet/tx/12d3cb7c6209079c5b6beb8c676520b4cca062c8029fd698afbb227be012b886) |
+| Customer 1003 pays 12.5 TESTUSD | [3d3ab2dcf4…](https://stellar.expert/explorer/testnet/tx/3d3ab2dcf48fabedbba8e8398a2f3c31fa058ed259fce12a32c023cc01007c23) | [55dbc47b13…](https://stellar.expert/explorer/testnet/tx/55dbc47b137cd0e67c3945e9cda9741d4ead4cd1c7f53367e2c64310fdd5438c) |
+
+Recorded in the [demo video](wharf-demo.mp4) (console UI, real transactions):
+
+| What it proves | Tx |
+|---|---|
+| Customer 1003 pays 5 TESTUSD; watcher credits it | [923d371cad…](https://stellar.expert/explorer/testnet/tx/923d371cadb958e35978943dc4165abcb07c8de8e3a33e4a624094033944dbc9) → [02ae0ee9d9…](https://stellar.expert/explorer/testnet/tx/02ae0ee9d95ec0b602968611796e0b5417c897e1b4ec75990e8487c71284bb45) |
+| Someone pays 2 TESTUSD to ID 777 (not a customer): left unattributed, not credited | [f0fea35e7d…](https://stellar.expert/explorer/testnet/tx/f0fea35e7d63413560e765a7af0906edb48e5e80dcd6fd6029d245e0cc7780cf) |
+| One-click refund of that deposit to its sender | [2d2d843c78…](https://stellar.expert/explorer/testnet/tx/2d2d843c786f452dd2a3add537d66e723f3127744fb5e451e41c2769d719042e) |
+| Atomic batch: 4 TESTUSD to an M address (user id 7) + 3 TESTUSD to a G account | [760f0345a4…](https://stellar.expert/explorer/testnet/tx/760f0345a47b92e5d7de60f5f93b59627828fb062e114d97001bb8b783adcd4d) |
+| A 500 TESTUSD payout is refused with `DailyLimitExceeded` | simulated and rejected, so no tx |
+
+## Re-runnable demo: clean clone, interrupted run, three more runs (15 Dec 2026, about 14:00–14:20 NZDT)
+
+A fresh `git clone` of commit `2667218` ran `npm ci`, `npm test` and `npm run setup`, then `npm run demo` was **killed after 40 seconds** (mid-way through step 5) and run again three times (runs 2 and 3 on the same commit, run 4 after a cosmetic fix to how the demo rounds a raised limit). Every later run started by reconciling what the killed run left behind and ended with the books balanced for both tokens (for example `XLM held 22 = owed 22 + unattributed 0`, `TESTUSD held 40 = owed 40 + unattributed 0`), with exit code 0.
+
+| What | ID / tx |
+|---|---|
+| Merchant Wharf (clean clone) | [`CA3EYZUDRTWYS4ROLV5W7O5SUUSQG7ZMGFXPZWSWMM35XDPUQSXGFYKW`](https://stellar.expert/explorer/testnet/contract/CA3EYZUDRTWYS4ROLV5W7O5SUUSQG7ZMGFXPZWSWMM35XDPUQSXGFYKW) |
+| Partner Wharf (clean clone) | [`CCERSYHMOZBTRNAOEJMSHOPZRI637POO2GNBOZ757PSUI3ZPPFOOXIUG`](https://stellar.expert/explorer/testnet/contract/CCERSYHMOZBTRNAOEJMSHOPZRI637POO2GNBOZ757PSUI3ZPPFOOXIUG) |
+| TESTUSD SAC (clean clone) | [`CDIFFZWVEUBYII5KMLVB75PCLYJMT2B34LXO4BC7SG4DJADGCH4C2LBQ`](https://stellar.expert/explorer/testnet/contract/CDIFFZWVEUBYII5KMLVB75PCLYJMT2B34LXO4BC7SG4DJADGCH4C2LBQ) |
+| Run 2, step 0: refund of the unknown-ID deposit the killed run left as unattributed | [7f50b8fc41…](https://stellar.expert/explorer/testnet/tx/7f50b8fc419bd8bfdcf1c97653c5ba6dab74f5ae592ffcfa4f703bfb75a17fdb) |
+| Run 2: admin raises today's XLM limit so the batch fits (the demo says so) | [57b7236680…](https://stellar.expert/explorer/testnet/tx/57b7236680b78db1d9466314b44e6305f07b3f6023cac4ce32ea965634617167) |
+| Run 2: atomic batch to an M address and the partner's W address | [4e6d1ea303…](https://stellar.expert/explorer/testnet/tx/4e6d1ea303e9154701fab74c7a7d4205bf1df12079df8c36de96a4c50e2bca15) |
+| Run 2: 1001 deposits 50 TESTUSD | [b51971dafb…](https://stellar.expert/explorer/testnet/tx/b51971dafb5080460f875ca69ece3f405833d17dd598510f0e33f9fe9ac7a6d4) |
+| Run 2: 30 TESTUSD payout to a G account | [8c73682112…](https://stellar.expert/explorer/testnet/tx/8c736821128b63c78758c6fd3c7aede356ba887624c437ec1927542800efd32c) |
+| Run 2: XLM has its own limit, 2 XLM payout succeeds after TESTUSD hit its limit | [6581c05704…](https://stellar.expert/explorer/testnet/tx/6581c05704e1ef0d234e97983d937766dedef5037ad494ff20961a4a2b8a4605) |
+
