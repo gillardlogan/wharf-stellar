@@ -167,3 +167,44 @@ A dedicated testnet-only keeper key `GC2E4VPIXBCHWMXBFRV6T7GTMFL334DZYAOYCPHG3UO
 | Memo vs W, left side: 1 XLM to the pooled account with the memo forgotten; the page reads the memo back from the ledger as "none", so the payment can't be attributed | [68a3b1e14f…](https://stellar.expert/explorer/testnet/tx/68a3b1e14ff2ce57d538064ea319da90693bf952f69d94f377a7f570ecdfd20d) |
 | Memo vs W, right side: 1 XLM to customer 1001's W address; the page decodes `to_muxed_id = 1001` from the transfer event | [87939be3b7…](https://stellar.expert/explorer/testnet/tx/87939be3b7256574308ae698f3dafc9405b03fa0d913b2b4019f50dc66652db2) |
 | The keeper, running in GitHub Actions ([run 49441933940](https://github.com/gillardlogan/wharf-stellar/actions/runs/49441933940)), credits that W payment to customer 1001 | [aeb754d8d1…](https://stellar.expert/explorer/testnet/tx/aeb754d8d1a77e7e8a2411857a087d5be1bf0d57ca83934b01df6c32f7f18299) |
+
+## Owner withdrawal, cross-Wharf settlement and proof of reserves (branch `feat/onchain`, 15 Dec 2026, about 16:35–16:50 NZDT)
+
+Wasm `33b15a49bc240c16a6f052fd69d6a4eb90253a68898ed4bd625094d82e2edb26` (= sha256 of `app/wasm/wharf.wasm` on this branch; rustc 1.100.1, stellar-cli 30.0.1). The merchant and partner Wharfs were **upgraded in place** from `6c3a38d5…9baa`, keeping their IDs, balances and history. A third Wharf, "harbour", was deployed fresh so one settlement could fan out to two other businesses. Script: `app/scripts/onchain-demo.js` (phases `check`, `upgrade`, `demo`).
+
+| | |
+|---|---|
+| Harbour Wharf (new, same wasm) | [`CCFGZH2FHFYD6FBAYCZIX76K33MC3TMCQVV7PALIAGY72WBSDX6KTR25`](https://stellar.expert/explorer/testnet/contract/CCFGZH2FHFYD6FBAYCZIX76K33MC3TMCQVV7PALIAGY72WBSDX6KTR25) |
+| Owner key bound to merchant customer 2001 (throwaway testnet key) | `GBNKENO53OSSWJYVGZWPGSH4EHZLCZMIOYQQVU6OTHT3FT2XLZ2W6OBW` |
+| "Stranger" key that ran the public checks (throwaway, no role in any contract) | `GA6PNOUA6N47AD3OOJ73E37HT6L3ZYPJSB2Q7GOURMD2LNDCHDIG7DZB` |
+
+| What it proves | Tx |
+|---|---|
+| Upload wasm 33b15a49… | [9f642177e9…](https://stellar.expert/explorer/testnet/tx/9f642177e9113c9c052d88bad6417094730b59e6bfc1ce83b84e674954a17a19) |
+| Upgrade merchant in place | [94f569bb67…](https://stellar.expert/explorer/testnet/tx/94f569bb67c599beb273d6a4846fa977dd5fc5c40af56e3e0bf98a48df5c4f67) |
+| Re-set merchant XLM limit (39, unchanged) so XLM joins the proof of reserves | [c2c5185b93…](https://stellar.expert/explorer/testnet/tx/c2c5185b93e4a01d4d120cf81a2dce2139e9526ede7cee336decb22e9e44dc1c) |
+| Re-set merchant TESTUSD limit (40, unchanged) | [05abec8317…](https://stellar.expert/explorer/testnet/tx/05abec83173e68391d127f2e75f8edd28319c50a7bc7cf5e93d69718fa333f55) |
+| Upgrade partner in place | [dfc5026cab…](https://stellar.expert/explorer/testnet/tx/dfc5026cab8c012f45f78e015544dfb09f60d11695bd504a8a51cde7b9da0eb0) |
+| Re-set partner XLM limit (20, unchanged) | [1c388b9d36…](https://stellar.expert/explorer/testnet/tx/1c388b9d36dab518e9e0e25ff8a9922cf7a4cc2fe769aab4fae66e71b1cc4ee0) |
+| Re-set partner TESTUSD limit (40, unchanged) | [980b98dc83…](https://stellar.expert/explorer/testnet/tx/980b98dc830994ad5feeb7d4ffc44f2c24856448230fd133a90426d740fc2705) |
+| Deploy harbour Wharf (constructor) | [6c3489528b…](https://stellar.expert/explorer/testnet/tx/6c3489528b9521b1419d24d134b456cdf7e635015fa2294887dc9a1c16e68d57) |
+| Harbour enables XLM (20/day) | [f7666469d0…](https://stellar.expert/explorer/testnet/tx/f7666469d088220e6f63d35e11d13829acccd39fc32c3b9505e4c9ffbf5d256a) |
+| 10 XLM paid into merchant customer 2001 through trustless `deposit()` (*) | [c8626d8757…](https://stellar.expert/explorer/testnet/tx/c8626d87575a7a422955a29b5d3308e6196aeaf9d29c103e061cd3b8e5870804) |
+| `bind_owner(2001, owner)`: one tx carrying both the operator's and the owner's signatures | [1b5ebbc903…](https://stellar.expert/explorer/testnet/tx/1b5ebbc90355e519c3d1901b510f1b5af4b7580582accca71e62bfc16c4cd970) |
+| Operator tries to re-bind 2001 to its own key: refused, `OwnerAlreadyBound` (#12) | simulated and rejected, so no tx |
+| Owner `withdraw`s 2 XLM to its own G account, no operator signature | [f437c63533…](https://stellar.expert/explorer/testnet/tx/f437c63533441f1ed2a8b21759d47db00975be3929799148d7ba54b22b69d731) |
+| Owner `set_locked(2001, true)` | [2e36b1aa5c…](https://stellar.expert/explorer/testnet/tx/2e36b1aa5c08935e63b83ce0a48203e8f10948c05d01fc803e09f24d20c2135e) |
+| Operator payout from locked 2001: refused, `CustomerLocked` (#13) | simulated and rejected, so no tx |
+| Locked owner `withdraw_to_wharf`: 1 XLM from merchant#2001 to partner#2001, credited at the partner in the same tx | [d2cc30a885…](https://stellar.expert/explorer/testnet/tx/d2cc30a885a566d9408f6f2453d1ff9e36fb33b2c5ee5a3cdfa7bb39606e4433) |
+| **Atomic cross-Wharf `settle()`**, one tx, one operator signature: merchant#1001 → partner#55 0.5 XLM, merchant#1002 → harbour#9 0.5 XLM, merchant#1001 → harbour#10 0.25 XLM, each credited at its destination by the destination's own `deposit()` | [db253058d4…](https://stellar.expert/explorer/testnet/tx/db253058d4e90c8380e4cb44abd45b921a72ef1a71863916b6eeefcc897f5da1) |
+| `settle()` whose second leg debits the locked customer: the whole settlement refused, `CustomerLocked` (#13), first leg not applied | simulated and rejected, so no tx |
+| Stranger runs `reconcile(XLM)` on the merchant (emits `reconciled`) | [54e12e752d…](https://stellar.expert/explorer/testnet/tx/54e12e752d068ef12417cebcdf4b281af97f8cf95979623a7ceaaec07197e308) |
+| Stranger runs `prove_reserves()` on the merchant: XLM held 63.25 = owed 63.25, TESTUSD held 125.5 = owed 125.5, journal seq 7, head `d7b59944ec6b11ea5500e3d3e933d2d46ea37a8ee45f71b6a5b60bb5a04c1b18` | [bfbf090c8d…](https://stellar.expert/explorer/testnet/tx/bfbf090c8deaf36b4258af60d87f5d62f9fe69ca0a68a0edb54e061c597e9477) |
+| Stranger runs `prove_reserves()` on the partner | [96e6c6ddbc…](https://stellar.expert/explorer/testnet/tx/96e6c6ddbc8e6c9ce69bab45f64d0f91023820e0798c484eecbf0ee7c91a6d20) |
+| Stranger runs `prove_reserves()` on harbour | [1be3a90a9c…](https://stellar.expert/explorer/testnet/tx/1be3a90a9c89576e589626a59827350ae579324664ab959fa8ca5c26baeededb) |
+
+Balances read back after the run: merchant#2001 7 XLM (10 − 2 − 1), partner#2001 1 XLM, partner#55 10.5 XLM (10 before + 0.5), harbour#9 0.5 XLM, harbour#10 0.25 XLM; merchant#2001 locked, owner as above.
+
+(*) The first run of the demo script made this deposit from a throwaway owner key, then stopped on a script bug (auth-entry parsing with stellar-sdk 17) before binding. That key was not saved, so the second run generated the owner key above and bound it; the owner does not need to be the payer.
+
+The merchant journal starts at the upgrade (entries before it were made by the old wasm, which kept no journal), so the 7 entries are the balance changes since 16:35 NZDT: this demo's 6 plus one made by the live demo or keeper in between. Not shown on-chain: the 7-day escape hatch (it needs a pause lasting 7 days); it is covered by `withdraw_respects_limits_pause_and_escape_hatch` and the randomised invariant test.
