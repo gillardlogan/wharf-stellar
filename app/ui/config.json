@@ -20,6 +20,14 @@
       "customers": [
         "55"
       ]
+    },
+    {
+      "id": "CCFGZH2FHFYD6FBAYCZIX76K33MC3TMCQVV7PALIAGY72WBSDX6KTR25",
+      "label": "Harbour",
+      "customers": [
+        "9",
+        "10"
+      ]
     }
   ],
   "tokens": [
@@ -80,8 +88,8 @@
   },
   "keeper": {
     "repo": "gillardlogan/wharf-stellar",
-    "workflow": "keeper-loop.yml",
-    "everySeconds": 60,
-    "backupWorkflow": "keeper.yml"
-  }
+    "workflow": "keeper.yml",
+    "every": "about once an hour (a scheduled GitHub Actions job, which GitHub may start late)"
+  },
+  "wasmHash": "33b15a49bc240c16a6f052fd69d6a4eb90253a68898ed4bd625094d82e2edb26"
 }
