@@ -72,6 +72,17 @@ At least eight other Full Orbit entries use W addresses, and the hackathon's own
 
 Where Wharf is strongest: a business-wide customer ledger across tokens with treasury-level guard rails (backed credits, single-use deposit refs, per-token daily limits, atomic batch payouts to M and W addresses), with both pay-in paths proven on testnet. Where others are ahead: Inlet's invoicing product and passkey onboarding, Doorbell's per-customer rules and post-quantum recovery, Landfall's cross-chain pay-in, and the customer-owned withdrawals in MuxPay and Doorbell, which Wharf doesn't have yet.
 
+## Screenshots
+
+All four are the live site on testnet, taken on 15 Dec 2026 with real payments (no mock data).
+
+| | |
+|---|---|
+| ![Treasury cards read from the contract, books check, and the pay-as-a-customer panel](docs/img/overview.png) | ![A browser wallet pays customer 1001's W address; the keeper credits it about a minute later](docs/img/try-pay.png) |
+| **Overview:** held, owed, unattributed and today's payouts, read from contract views. | **Pay as a customer:** payment, decoded `to_muxed_id`, keeper credit, each with its transaction. |
+| ![Memo forgotten on the left stays unattributed; the W-address payment on the right is credited](docs/img/memo-vs-w.png) | ![Deposit-address generator and address inspector decoding a W address into contract and customer ID](docs/img/addresses.png) |
+| **Memo vs W address:** the same customer pays twice; only the W payment finds its owner. | **Addresses:** any customer ID gives a W address, computed in the browser; the inspector decodes it back. |
+
 ## How it works
 
 ![How Wharf works: customers pay W addresses, the contract keeps an on-chain ledger with guard rails, a watcher credits deposits from transfer events, and the operator pays out to G, M or W addresses](docs/architecture.svg)
