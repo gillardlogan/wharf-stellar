@@ -75,9 +75,12 @@ For production: put the admin behind a multisig account, add a timelock (an upgr
 
 ## Off-chain components
 
+- **The keeper** is a scheduled GitHub Actions job (`.github/workflows/keeper.yml`) that runs the watcher with `KEEPER_SECRET`, the reference deployment's attester key. It is a testnet-only key kept as a repository Actions secret; it is never in the repository, and the secret scan checks for it before every push. Anyone who controls the GitHub repository (or can change the workflow) can use the attester key, which gives exactly the "stolen attester key" powers above and nothing more: the keeper can't pay anything out. The workflow has read-only repository permissions and runs only on the default branch's schedule or a manual trigger.
+- **The hosted demo's test wallet** is a throwaway testnet key generated in the visitor's browser and kept in its local storage, funded by friendbot. It never leaves the browser and has no value.
+
 - The watcher keeps its state in `app/data/*.json`. Losing it is safe: it rescans, and `ref_used` stops double credits. RPC serves about 7 days of events, so a watcher offline for longer needs an indexer to catch up.
 - The console signs with testnet keys from `app/.env`, which is git-ignored. There is no wallet or multisig signing for operator actions yet. Never put a mainnet key there.
-- The hosted demo holds no keys and only reads public contract state through a public RPC. A dishonest RPC could show wrong numbers; it can't change the contract.
+- The hosted demo holds no keys of the business. It reads public contract state through a public RPC; a dishonest RPC could show wrong numbers, but it can't change the contract.
 
 ## Storage lifetime
 
