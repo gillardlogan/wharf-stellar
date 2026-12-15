@@ -1,10 +1,19 @@
-# Roadmap (not done yet)
+# Roadmap
 
-Everything in the README's "What's built" section works today. These are the next steps, in priority order. None of them is claimed as done.
+Everything in the README's "What's built" section works today. Status of the items planned on 15 Dec 2026:
 
-1. **Static read-only site** that calls the testnet RPC directly from the browser (CORS is open on soroban-testnet.stellar.org, checked 15 Dec 2026), so it can be hosted on any static host. Plan: move the pure helpers (address encoding, event decoding) out of the Node-only files, bundle with esbuild into a committed `app/site/` folder.
-2. **Multi-token console.** The contract already takes any token contract ID. The console and demo only wire XLM. Plan: a token picker, plus a self-issued testnet stablecoin for the demo (and optional Circle testnet USDC by asset code and issuer).
-3. **Wallet signing for operator actions** (build, simulate, sign with a wallet, submit), so no secret keys sit in `.env`. Needs a real-wallet test.
-4. **Watcher scan.** RPC rejects very wide `getEvents` scans, but scanning in windows of about 8,000 ledgers works (tested: 16 calls cover the full retention in about 0.5 s). Switch the watcher to windowed scans.
-5. **Property tests** for the invariant `held >= owed`.
-6. Optional short demo video.
+**Done (15 Dec 2026)**
+
+- Static read-only site calling the testnet RPC from the browser, committed in `app/site/` (hosted on GitHub Pages).
+- Second token: TESTUSD, a self-issued testnet asset wrapped as a SAC; token picker; multi-token watcher; per-token limits.
+- Windowed `getEvents` scans in the watcher, with recovery from an expired cursor.
+- Randomised invariant test for `held >= owed` (2,000 steps over 8 seeds).
+- Re-runnable demo, `.env.example`, pinned Rust toolchain, GitHub Actions CI, secret scan.
+- Short captioned demo video (`docs/wharf-demo.mp4`).
+
+**Next (not done; none of this is claimed in the README)**
+
+1. Pay a W address from a browser wallet on the live site (Stellar Wallets Kit), so judges can make a deposit without cloning.
+2. Wallet signing for operator actions, so no secret keys sit in `.env`.
+3. A trustless `deposit(customer, amount)` path that credits in the same call, making the attester optional for contract-aware payers.
+4. Package the address helpers and the watcher as a small library.

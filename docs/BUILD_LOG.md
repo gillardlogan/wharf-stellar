@@ -16,3 +16,10 @@ Times are NZDT (UTC+13), taken from file timestamps and git history.
 - `13:35 Clean-clone test: `git clone` plus `./run-demo.sh` in an empty folder ran end to end on testnet (`CDBIKKBB…`). Added to the evidence.
 
 - 13:40 Published the repo to GitHub (public, gillardlogan/wharf-stellar) after a secrets check. Added docs/ROADMAP.md.
+
+Correction (added 15 Dec 2026, 14:20): the 13:29–13:31 entry says a deposit made "from the UI" was credited. That check went through the console's JSON API. The console page itself never ran in a browser: its script tag had been written as `<\/script>`. Fixed in commit 0f90aa8, and the new UI was tested in headless Chromium (Playwright).
+
+- 13:45–14:05 Split the browser-safe helpers into app/src/core.js. Watcher: windowed scans, cursor-expiry recovery, injectable RPC, stub-RPC tests. Token registry and TESTUSD demo token; ran `npm run add-token` on the reference deployment. Console API split into api.js with tests. One front end (app/ui) bundled with esbuild into app/site for both the hosted demo and the console.
+- 14:00–14:10 Randomised invariant test (Rust, no extra crates). Pinned Rust 1.100.1 (cargo test also checked on 1.91.0, the minimum soroban-sdk 30 accepts). .env.example, secret-scan script, cargo fmt (wasm hash unchanged), GitHub Actions CI.
+- 14:00–14:20 Clean clone: setup, a demo run killed after 40 s, then three more runs, all ending with balanced books. TESTUSD deposits, a refund and a batch from the console UI on the reference deployment.
+- 14:14–14:16 Recorded the 90-second captioned video with Playwright (headless Chromium) and ffmpeg.
