@@ -137,10 +137,11 @@ export function matchMemo(memo, customers, intended) {
 
 /** Last run of the keeper workflow, from the public GitHub API (best effort). */
 export async function keeperStatus(fetchFn, repo, workflow) {
-  const r = await fetchFn("https://api.github.com/repos/" + repo + "/actions/workflows/" + workflow + "/runs?per_page=1", { headers: { accept: "application/vnd.github+json" } });
+  const r = await fetchFn("https://api.github.com/repos/" + repo + "/actions/workflows/" + workflow + "/runs?per_page=5", { headers: { accept: "application/vnd.github+json" } });
   if (!r.ok) return null;
-  const j = await r.json();
-  const run = j.workflow_runs && j.workflow_runs[0];
+  const runs = (await r.json()).workflow_runs || [];
+  // A running loop beats a newer queued or cancelled duplicate; otherwise the newest finished run.
+  const run = runs.find((x) => x.status === "in_progress") || runs.find((x) => x.status === "completed" && x.conclusion !== "cancelled") || runs[0];
   return run ? { at: run.run_started_at || run.created_at, status: run.status, conclusion: run.conclusion, url: run.html_url, event: run.event } : null;
 }
 

@@ -84,6 +84,9 @@ test("keeper status comes from the public GitHub API, and failures are quiet", a
   const ok = async (url) => ({ ok: true, json: async () => ({ workflow_runs: [{ run_started_at: "2026-12-15T02:00:00Z", status: "completed", conclusion: "success", html_url: "https://github.com/x", event: "schedule" }] }), url });
   assert.deepEqual(await P.keeperStatus(ok, "o/r", "keeper.yml"), { at: "2026-12-15T02:00:00Z", status: "completed", conclusion: "success", url: "https://github.com/x", event: "schedule" });
   assert.equal(await P.keeperStatus(async () => ({ ok: false }), "o/r", "keeper.yml"), null);
+  const runs = [{ status: "completed", conclusion: "cancelled", created_at: "2026-12-15T03:00:00Z" }, { status: "in_progress", run_started_at: "2026-12-15T02:38:00Z", html_url: "https://github.com/run", event: "workflow_dispatch" }];
+  const loop = await P.keeperStatus(async () => ({ ok: true, json: async () => ({ workflow_runs: runs }) }), "o/r", "keeper-loop.yml");
+  assert.equal(loop.status, "in_progress", "a running loop wins over a newer cancelled run");
 });
 
 test("step and outcome renderers, elapsed time", () => {
