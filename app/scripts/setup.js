@@ -10,7 +10,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { APP_DIR, ENV_PATH } from "../src/env.js";
 
 if (existsSync(ENV_PATH) && !process.argv.includes("--force")) {
-  console.log(".env already exists. Run 'npm run setup -- --force' to replace it (or 'npm run redeploy').");
+  console.log(".env already exists. Run 'npm run setup -- --force' to replace it.");
   process.exit(0);
 }
 const { submitOp, friendbot, sv, xlmSac, TESTNET } = await import("../src/stellar.js");
