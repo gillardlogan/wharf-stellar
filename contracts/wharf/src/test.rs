@@ -32,7 +32,16 @@ fn setup() -> Setup {
     let token = TokenClient::new(&env, &sac_c.address());
     let sac = StellarAssetClient::new(&env, &sac_c.address());
     let wharf = WharfClient::new(&env, &wharf_id);
-    Setup { env, wharf, wharf_id, token, sac, admin, operator, attester }
+    Setup {
+        env,
+        wharf,
+        wharf_id,
+        token,
+        sac,
+        admin,
+        operator,
+        attester,
+    }
 }
 
 fn ce(e: Error) -> soroban_sdk::Error {
@@ -83,7 +92,9 @@ fn credit_requires_attester_auth() {
 fn unbacked_credit_is_rejected() {
     let s = setup();
     deposit(&s, 7, 500);
-    let res = s.wharf.try_credit(&7, &s.token.address, &501, &r(&s.env, 1));
+    let res = s
+        .wharf
+        .try_credit(&7, &s.token.address, &501, &r(&s.env, 1));
     assert_eq!(res, Err(Ok(ce(Error::Unbacked))));
     // Attester cannot double-count one deposit across two customers either.
     s.wharf.credit(&7, &s.token.address, &500, &r(&s.env, 1));
@@ -96,7 +107,9 @@ fn duplicate_ref_is_rejected() {
     let s = setup();
     deposit(&s, 7, 1_000);
     s.wharf.credit(&7, &s.token.address, &100, &r(&s.env, 3));
-    let res = s.wharf.try_credit(&7, &s.token.address, &100, &r(&s.env, 3));
+    let res = s
+        .wharf
+        .try_credit(&7, &s.token.address, &100, &r(&s.env, 3));
     assert_eq!(res, Err(Ok(ce(Error::RefAlreadyUsed))));
 }
 
@@ -104,8 +117,14 @@ fn duplicate_ref_is_rejected() {
 fn zero_or_negative_amounts_rejected() {
     let s = setup();
     deposit(&s, 1, 10);
-    assert_eq!(s.wharf.try_credit(&1, &s.token.address, &0, &r(&s.env, 1)), Err(Ok(ce(Error::InvalidAmount))));
-    assert_eq!(s.wharf.try_credit(&1, &s.token.address, &-5, &r(&s.env, 1)), Err(Ok(ce(Error::InvalidAmount))));
+    assert_eq!(
+        s.wharf.try_credit(&1, &s.token.address, &0, &r(&s.env, 1)),
+        Err(Ok(ce(Error::InvalidAmount)))
+    );
+    assert_eq!(
+        s.wharf.try_credit(&1, &s.token.address, &-5, &r(&s.env, 1)),
+        Err(Ok(ce(Error::InvalidAmount)))
+    );
 }
 
 #[test]
@@ -139,10 +158,19 @@ fn payout_requires_enabled_token_and_balance() {
     deposit(&s, 1, 100);
     s.wharf.credit(&1, &s.token.address, &100, &r(&s.env, 1));
     let to: MuxedAddress = Address::generate(&s.env).into();
-    assert_eq!(s.wharf.try_payout(&1, &s.token.address, &to, &10), Err(Ok(ce(Error::TokenNotEnabled))));
+    assert_eq!(
+        s.wharf.try_payout(&1, &s.token.address, &to, &10),
+        Err(Ok(ce(Error::TokenNotEnabled)))
+    );
     s.wharf.set_daily_limit(&s.token.address, &1_000);
-    assert_eq!(s.wharf.try_payout(&1, &s.token.address, &to, &101), Err(Ok(ce(Error::InsufficientBalance))));
-    assert_eq!(s.wharf.try_payout(&2, &s.token.address, &to, &1), Err(Ok(ce(Error::InsufficientBalance))));
+    assert_eq!(
+        s.wharf.try_payout(&1, &s.token.address, &to, &101),
+        Err(Ok(ce(Error::InsufficientBalance)))
+    );
+    assert_eq!(
+        s.wharf.try_payout(&2, &s.token.address, &to, &1),
+        Err(Ok(ce(Error::InsufficientBalance)))
+    );
 }
 
 #[test]
@@ -152,7 +180,10 @@ fn self_payout_rejected() {
     s.wharf.credit(&1, &s.token.address, &100, &r(&s.env, 1));
     s.wharf.set_daily_limit(&s.token.address, &1_000);
     let own_w = MuxedAddress::new(s.wharf_id.clone(), 2);
-    assert_eq!(s.wharf.try_payout(&1, &s.token.address, &own_w, &10), Err(Ok(ce(Error::SelfPayout))));
+    assert_eq!(
+        s.wharf.try_payout(&1, &s.token.address, &own_w, &10),
+        Err(Ok(ce(Error::SelfPayout)))
+    );
 }
 
 #[test]
@@ -163,7 +194,10 @@ fn daily_limit_caps_outflow_and_resets_next_day() {
     s.wharf.set_daily_limit(&s.token.address, &250);
     let to: MuxedAddress = Address::generate(&s.env).into();
     s.wharf.payout(&1, &s.token.address, &to, &200);
-    assert_eq!(s.wharf.try_payout(&1, &s.token.address, &to, &51), Err(Ok(ce(Error::DailyLimitExceeded))));
+    assert_eq!(
+        s.wharf.try_payout(&1, &s.token.address, &to, &51),
+        Err(Ok(ce(Error::DailyLimitExceeded)))
+    );
     s.wharf.payout(&1, &s.token.address, &to, &50);
     s.env.ledger().with_mut(|l| l.timestamp += 86_400);
     assert_eq!(s.wharf.spent_today(&s.token.address), 0);
@@ -186,18 +220,37 @@ fn batch_payout_is_atomic() {
     // Second line overdraws customer 2: nothing may move.
     let bad = vec![
         &s.env,
-        PayoutItem { customer: 1, to: a.clone(), amount: 100 },
-        PayoutItem { customer: 2, to: b.clone(), amount: 101 },
+        PayoutItem {
+            customer: 1,
+            to: a.clone(),
+            amount: 100,
+        },
+        PayoutItem {
+            customer: 2,
+            to: b.clone(),
+            amount: 101,
+        },
     ];
-    assert_eq!(s.wharf.try_batch_payout(&s.token.address, &bad), Err(Ok(ce(Error::InsufficientBalance))));
+    assert_eq!(
+        s.wharf.try_batch_payout(&s.token.address, &bad),
+        Err(Ok(ce(Error::InsufficientBalance)))
+    );
     assert_eq!(s.token.balance(&ex), 0);
     assert_eq!(s.wharf.balance(&1, &s.token.address), 300);
     assert_eq!(s.wharf.spent_today(&s.token.address), 0);
 
     let good = vec![
         &s.env,
-        PayoutItem { customer: 1, to: a, amount: 100 },
-        PayoutItem { customer: 2, to: b, amount: 100 },
+        PayoutItem {
+            customer: 1,
+            to: a,
+            amount: 100,
+        },
+        PayoutItem {
+            customer: 2,
+            to: b,
+            amount: 100,
+        },
     ];
     assert_eq!(s.wharf.batch_payout(&s.token.address, &good), 200);
     assert_eq!(s.token.balance(&ex), 200);
@@ -209,13 +262,23 @@ fn batch_limits() {
     let s = setup();
     s.wharf.set_daily_limit(&s.token.address, &10_000);
     let empty: soroban_sdk::Vec<PayoutItem> = vec![&s.env];
-    assert_eq!(s.wharf.try_batch_payout(&s.token.address, &empty), Err(Ok(ce(Error::BadBatch))));
+    assert_eq!(
+        s.wharf.try_batch_payout(&s.token.address, &empty),
+        Err(Ok(ce(Error::BadBatch)))
+    );
     let to: MuxedAddress = Address::generate(&s.env).into();
     let mut big = vec![&s.env];
     for _ in 0..(MAX_BATCH + 1) {
-        big.push_back(PayoutItem { customer: 1, to: to.clone(), amount: 1 });
+        big.push_back(PayoutItem {
+            customer: 1,
+            to: to.clone(),
+            amount: 1,
+        });
     }
-    assert_eq!(s.wharf.try_batch_payout(&s.token.address, &big), Err(Ok(ce(Error::BadBatch))));
+    assert_eq!(
+        s.wharf.try_batch_payout(&s.token.address, &big),
+        Err(Ok(ce(Error::BadBatch)))
+    );
 }
 
 #[test]
@@ -227,10 +290,21 @@ fn batch_counts_against_daily_limit() {
     let to: MuxedAddress = Address::generate(&s.env).into();
     let items = vec![
         &s.env,
-        PayoutItem { customer: 1, to: to.clone(), amount: 100 },
-        PayoutItem { customer: 1, to: to.clone(), amount: 100 },
+        PayoutItem {
+            customer: 1,
+            to: to.clone(),
+            amount: 100,
+        },
+        PayoutItem {
+            customer: 1,
+            to: to.clone(),
+            amount: 100,
+        },
     ];
-    assert_eq!(s.wharf.try_batch_payout(&s.token.address, &items), Err(Ok(ce(Error::DailyLimitExceeded))));
+    assert_eq!(
+        s.wharf.try_batch_payout(&s.token.address, &items),
+        Err(Ok(ce(Error::DailyLimitExceeded)))
+    );
 }
 
 #[test]
@@ -244,15 +318,20 @@ fn refund_only_from_surplus_and_burns_ref() {
 
     let back: MuxedAddress = payer.clone().into();
     assert_eq!(
-        s.wharf.try_refund_unattributed(&s.token.address, &back, &41, &r(&s.env, 2)),
+        s.wharf
+            .try_refund_unattributed(&s.token.address, &back, &41, &r(&s.env, 2)),
         Err(Ok(ce(Error::InsufficientSurplus)))
     );
-    s.wharf.refund_unattributed(&s.token.address, &back, &40, &r(&s.env, 2));
+    s.wharf
+        .refund_unattributed(&s.token.address, &back, &40, &r(&s.env, 2));
     assert_eq!(s.token.balance(&payer), 40);
     assert_eq!(s.wharf.surplus(&s.token.address), 0);
     assert_eq!(s.wharf.balance(&1, &s.token.address), 100);
     // The refunded deposit can no longer be credited.
-    assert_eq!(s.wharf.try_credit(&1, &s.token.address, &1, &r(&s.env, 2)), Err(Ok(ce(Error::RefAlreadyUsed))));
+    assert_eq!(
+        s.wharf.try_credit(&1, &s.token.address, &1, &r(&s.env, 2)),
+        Err(Ok(ce(Error::RefAlreadyUsed)))
+    );
 }
 
 #[test]
@@ -264,7 +343,10 @@ fn move_balance_between_customers() {
     assert_eq!(s.wharf.balance(&1, &s.token.address), 40);
     assert_eq!(s.wharf.balance(&2, &s.token.address), 60);
     assert_eq!(s.wharf.owed(&s.token.address), 100);
-    assert_eq!(s.wharf.try_move_balance(&1, &2, &s.token.address, &41), Err(Ok(ce(Error::InsufficientBalance))));
+    assert_eq!(
+        s.wharf.try_move_balance(&1, &2, &s.token.address, &41),
+        Err(Ok(ce(Error::InsufficientBalance)))
+    );
 }
 
 #[test]
@@ -274,9 +356,16 @@ fn pause_blocks_credit_and_outflows() {
     s.wharf.set_daily_limit(&s.token.address, &1_000);
     s.wharf.set_paused(&true);
     assert!(s.wharf.config().paused);
-    assert_eq!(s.wharf.try_credit(&1, &s.token.address, &100, &r(&s.env, 1)), Err(Ok(ce(Error::Paused))));
+    assert_eq!(
+        s.wharf
+            .try_credit(&1, &s.token.address, &100, &r(&s.env, 1)),
+        Err(Ok(ce(Error::Paused)))
+    );
     let to: MuxedAddress = Address::generate(&s.env).into();
-    assert_eq!(s.wharf.try_payout(&1, &s.token.address, &to, &1), Err(Ok(ce(Error::Paused))));
+    assert_eq!(
+        s.wharf.try_payout(&1, &s.token.address, &to, &1),
+        Err(Ok(ce(Error::Paused)))
+    );
     s.wharf.set_paused(&false);
     s.wharf.credit(&1, &s.token.address, &100, &r(&s.env, 1));
 }
@@ -302,5 +391,10 @@ fn credit_without_auth_panics() {
     let sac_c = env.register_stellar_asset_contract_v2(issuer);
     let wharf = WharfClient::new(&env, &wharf_id);
     // No mock_all_auths: attester signature is missing.
-    wharf.credit(&1, &sac_c.address(), &1, &BytesN::from_array(&env, &[1; 32]));
+    wharf.credit(
+        &1,
+        &sac_c.address(),
+        &1,
+        &BytesN::from_array(&env, &[1; 32]),
+    );
 }

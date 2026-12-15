@@ -30,8 +30,7 @@
 
 use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token,
-    Address, BytesN, Env, MuxedAddress, Vec,
-    ContractExecutable,
+    Address, BytesN, ContractExecutable, Env, MuxedAddress, Vec,
 };
 
 const DAY_SECS: u64 = 86_400;
@@ -200,7 +199,12 @@ impl Wharf {
         s.set(&DataKey::Operator, &operator);
         s.set(&DataKey::Attester, &attester);
         s.set(&DataKey::Paused, &false);
-        RolesSet { admin, operator, attester }.publish(&env);
+        RolesSet {
+            admin,
+            operator,
+            attester,
+        }
+        .publish(&env);
     }
 
     // ----- attester ---------------------------------------------------------
@@ -210,7 +214,13 @@ impl Wharf {
     /// 'deposit_ref' must be unique per deposit (Wharf's watcher uses
     /// sha256(tx_hash || event_index)). Fails if the contract would then owe
     /// more of 'token' than it holds.
-    pub fn credit(env: Env, customer: u64, token: Address, amount: i128, deposit_ref: BytesN<32>) -> i128 {
+    pub fn credit(
+        env: Env,
+        customer: u64,
+        token: Address,
+        amount: i128,
+        deposit_ref: BytesN<32>,
+    ) -> i128 {
         Self::attester(&env).require_auth();
         Self::not_paused(&env);
         positive(&env, amount);
@@ -224,7 +234,14 @@ impl Wharf {
         Self::set_owed(&env, &token, owed);
         let balance = Self::bal_of(&env, customer, &token) + amount;
         Self::set_bal(&env, customer, &token, balance);
-        Credited { customer, token, amount, deposit_ref, balance }.publish(&env);
+        Credited {
+            customer,
+            token,
+            amount,
+            deposit_ref,
+            balance,
+        }
+        .publish(&env);
         balance
     }
 
@@ -250,7 +267,9 @@ impl Wharf {
         let mut total: i128 = 0;
         for it in items.iter() {
             positive(&env, it.amount);
-            total = total.checked_add(it.amount).unwrap_or_else(|| panic_with_error!(&env, Error::InvalidAmount));
+            total = total
+                .checked_add(it.amount)
+                .unwrap_or_else(|| panic_with_error!(&env, Error::InvalidAmount));
         }
         Self::spend_limit(&env, &token, total);
         for it in items.iter() {
@@ -261,7 +280,13 @@ impl Wharf {
 
     /// Move balance between two customers without touching the chain's token
     /// balances (an internal transfer, as exchanges do between users).
-    pub fn move_balance(env: Env, from_customer: u64, to_customer: u64, token: Address, amount: i128) {
+    pub fn move_balance(
+        env: Env,
+        from_customer: u64,
+        to_customer: u64,
+        token: Address,
+        amount: i128,
+    ) {
         Self::operator(&env).require_auth();
         Self::not_paused(&env);
         positive(&env, amount);
@@ -272,14 +297,26 @@ impl Wharf {
         Self::set_bal(&env, from_customer, &token, from_bal - amount);
         let to_bal = Self::bal_of(&env, to_customer, &token);
         Self::set_bal(&env, to_customer, &token, to_bal + amount);
-        Moved { from_customer, to_customer, token, amount }.publish(&env);
+        Moved {
+            from_customer,
+            to_customer,
+            token,
+            amount,
+        }
+        .publish(&env);
     }
 
     /// Send back a deposit that cannot be attributed (for example an unknown
     /// customer ID). Only the unattributed surplus can be refunded, so customer
     /// balances are never touched, and the deposit reference is marked used so
     /// the same deposit can't later be credited too. Counts toward the daily limit.
-    pub fn refund_unattributed(env: Env, token: Address, to: MuxedAddress, amount: i128, deposit_ref: BytesN<32>) {
+    pub fn refund_unattributed(
+        env: Env,
+        token: Address,
+        to: MuxedAddress,
+        amount: i128,
+        deposit_ref: BytesN<32>,
+    ) {
         Self::operator(&env).require_auth();
         Self::not_paused(&env);
         positive(&env, amount);
@@ -292,7 +329,14 @@ impl Wharf {
         Self::use_ref(&env, &deposit_ref);
         Self::spend_limit(&env, &token, amount);
         token::Client::new(&env, &token).transfer(&env.current_contract_address(), &to, &amount);
-        Refunded { token, to: to.address(), to_muxed_id: to.id(), amount, deposit_ref }.publish(&env);
+        Refunded {
+            token,
+            to: to.address(),
+            to_muxed_id: to.id(),
+            amount,
+            deposit_ref,
+        }
+        .publish(&env);
     }
 
     // ----- admin ------------------------------------------------------------
@@ -304,7 +348,9 @@ impl Wharf {
         if daily_limit < 0 {
             panic_with_error!(&env, Error::InvalidAmount);
         }
-        env.storage().persistent().set(&DataKey::Limit(token.clone()), &daily_limit);
+        env.storage()
+            .persistent()
+            .set(&DataKey::Limit(token.clone()), &daily_limit);
         bump_persistent(&env, &DataKey::Limit(token.clone()));
         LimitSet { token, daily_limit }.publish(&env);
     }
@@ -316,7 +362,12 @@ impl Wharf {
         s.set(&DataKey::Admin, &admin);
         s.set(&DataKey::Operator, &operator);
         s.set(&DataKey::Attester, &attester);
-        RolesSet { admin, operator, attester }.publish(&env);
+        RolesSet {
+            admin,
+            operator,
+            attester,
+        }
+        .publish(&env);
     }
 
     /// Pause stops credits and all outflows. Views keep working.
@@ -328,7 +379,8 @@ impl Wharf {
 
     pub fn upgrade(env: Env, wasm_hash: BytesN<32>) {
         Self::admin(&env).require_auth();
-        env.deployer().update_current_contract(ContractExecutable::Wasm(wasm_hash));
+        env.deployer()
+            .update_current_contract(ContractExecutable::Wasm(wasm_hash));
     }
 
     // ----- views ------------------------------------------------------------
@@ -354,12 +406,18 @@ impl Wharf {
     }
 
     pub fn daily_limit(env: Env, token: Address) -> i128 {
-        env.storage().persistent().get(&DataKey::Limit(token)).unwrap_or(0)
+        env.storage()
+            .persistent()
+            .get(&DataKey::Limit(token))
+            .unwrap_or(0)
     }
 
     pub fn spent_today(env: Env, token: Address) -> i128 {
         let day = env.ledger().timestamp() / DAY_SECS;
-        env.storage().temporary().get(&DataKey::Spent(token, day)).unwrap_or(0)
+        env.storage()
+            .temporary()
+            .get(&DataKey::Spent(token, day))
+            .unwrap_or(0)
     }
 
     pub fn config(env: Env) -> Config {
@@ -367,7 +425,11 @@ impl Wharf {
             admin: Self::admin(&env),
             operator: Self::operator(&env),
             attester: Self::attester(&env),
-            paused: env.storage().instance().get(&DataKey::Paused).unwrap_or(false),
+            paused: env
+                .storage()
+                .instance()
+                .get(&DataKey::Paused)
+                .unwrap_or(false),
         }
     }
 
@@ -400,14 +462,20 @@ impl Wharf {
 
     fn spend_limit(env: &Env, token: &Address, amount: i128) {
         positive(env, amount);
-        let limit: i128 = env.storage().persistent().get(&DataKey::Limit(token.clone())).unwrap_or(0);
+        let limit: i128 = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Limit(token.clone()))
+            .unwrap_or(0);
         if limit == 0 {
             panic_with_error!(env, Error::TokenNotEnabled);
         }
         let day = env.ledger().timestamp() / DAY_SECS;
         let key = DataKey::Spent(token.clone(), day);
         let spent: i128 = env.storage().temporary().get(&key).unwrap_or(0);
-        let next = spent.checked_add(amount).unwrap_or_else(|| panic_with_error!(env, Error::InvalidAmount));
+        let next = spent
+            .checked_add(amount)
+            .unwrap_or_else(|| panic_with_error!(env, Error::InvalidAmount));
         if next > limit {
             panic_with_error!(env, Error::DailyLimitExceeded);
         }
@@ -427,13 +495,21 @@ impl Wharf {
 
     fn not_paused(env: &Env) {
         bump_instance(env);
-        if env.storage().instance().get(&DataKey::Paused).unwrap_or(false) {
+        if env
+            .storage()
+            .instance()
+            .get(&DataKey::Paused)
+            .unwrap_or(false)
+        {
             panic_with_error!(env, Error::Paused);
         }
     }
 
     fn bal_of(env: &Env, customer: u64, token: &Address) -> i128 {
-        env.storage().persistent().get(&DataKey::Bal(customer, token.clone())).unwrap_or(0)
+        env.storage()
+            .persistent()
+            .get(&DataKey::Bal(customer, token.clone()))
+            .unwrap_or(0)
     }
 
     fn set_bal(env: &Env, customer: u64, token: &Address, v: i128) {
@@ -443,7 +519,10 @@ impl Wharf {
     }
 
     fn owed_of(env: &Env, token: &Address) -> i128 {
-        env.storage().persistent().get(&DataKey::Owed(token.clone())).unwrap_or(0)
+        env.storage()
+            .persistent()
+            .get(&DataKey::Owed(token.clone()))
+            .unwrap_or(0)
     }
 
     fn set_owed(env: &Env, token: &Address, v: i128) {
@@ -470,14 +549,18 @@ fn positive(env: &Env, amount: i128) {
 }
 
 fn bump_persistent(env: &Env, key: &DataKey) {
-    env.storage().persistent().extend_ttl(key, PERSIST_THRESHOLD, PERSIST_BUMP);
+    env.storage()
+        .persistent()
+        .extend_ttl(key, PERSIST_THRESHOLD, PERSIST_BUMP);
 }
 
 fn bump_instance(env: &Env) {
-    env.storage().instance().extend_ttl(INSTANCE_THRESHOLD, INSTANCE_BUMP);
+    env.storage()
+        .instance()
+        .extend_ttl(INSTANCE_THRESHOLD, INSTANCE_BUMP);
 }
 
 #[cfg(test)]
-mod test;
-#[cfg(test)]
 mod prop_test;
+#[cfg(test)]
+mod test;

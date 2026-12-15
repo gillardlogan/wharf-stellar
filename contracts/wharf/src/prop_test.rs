@@ -64,7 +64,10 @@ fn check(env: &Env, w: &WharfClient, id: &Address, t: &Tok, step: usize, seed: u
     let mut sum = 0;
     for c in 0..CUSTOMERS {
         let b = w.balance(&c, a);
-        assert_eq!(b, t.bal[c as usize], "balance of {c} differs from model at {ctx}");
+        assert_eq!(
+            b, t.bal[c as usize],
+            "balance of {c} differs from model at {ctx}"
+        );
         sum += b;
     }
     assert_eq!(owed, sum, "owed != sum of balances at {ctx}");
@@ -75,7 +78,9 @@ fn check(env: &Env, w: &WharfClient, id: &Address, t: &Tok, step: usize, seed: u
 /// Runs one seed; returns how many credits, payouts, batches, moves and refunds succeeded.
 fn run(seed: u64, steps: usize) -> [u32; 5] {
     let mut ok = [0u32; 5];
-    let env = Env::new_with_config(EnvTestConfig { capture_snapshot_at_drop: false });
+    let env = Env::new_with_config(EnvTestConfig {
+        capture_snapshot_at_drop: false,
+    });
     env.mock_all_auths();
     env.cost_estimate().budget().reset_unlimited();
     env.ledger().with_mut(|l| l.timestamp = 1_766_000_000);
@@ -119,7 +124,8 @@ fn run(seed: u64, steps: usize) -> [u32; 5] {
                 let payer = Address::generate(&env);
                 t.sac.mint(&payer, &amt);
                 let muxed_id = if rng.below(6) == 0 { 999_999 } else { c };
-                t.token.transfer(&payer, &MuxedAddress::new(id.clone(), muxed_id), &amt);
+                t.token
+                    .transfer(&payer, &MuxedAddress::new(id.clone(), muxed_id), &amt);
                 let r = fresh_ref(&env);
                 t.open_refs.push((r, amt, payer));
                 let _ = muxed_id;
@@ -128,10 +134,14 @@ fn run(seed: u64, steps: usize) -> [u32; 5] {
             2 | 3 => {
                 let t = &mut toks[ti];
                 let (r, amt) = match rng.below(4) {
-                    0 if !used_refs.is_empty() => (used_refs[rng.below(used_refs.len() as u64) as usize].clone(), 1),
+                    0 if !used_refs.is_empty() => (
+                        used_refs[rng.below(used_refs.len() as u64) as usize].clone(),
+                        1,
+                    ),
                     1 => (fresh_ref(&env), rng.amount(10_000)),
                     _ if !t.open_refs.is_empty() => {
-                        let (r, a, _) = t.open_refs[rng.below(t.open_refs.len() as u64) as usize].clone();
+                        let (r, a, _) =
+                            t.open_refs[rng.below(t.open_refs.len() as u64) as usize].clone();
                         (r, a)
                     }
                     _ => (fresh_ref(&env), rng.amount(500)),
@@ -163,7 +173,11 @@ fn run(seed: u64, steps: usize) -> [u32; 5] {
                     let who = rng.below(CUSTOMERS);
                     let amt = rng.amount(400);
                     delta[who as usize] += amt;
-                    items.push_back(PayoutItem { customer: who, to: MuxedAddress::new(Address::generate(&env), 7), amount: amt });
+                    items.push_back(PayoutItem {
+                        customer: who,
+                        to: MuxedAddress::new(Address::generate(&env), 7),
+                        amount: amt,
+                    });
                 }
                 if w.try_batch_payout(&t.token.address, &items).is_ok() {
                     for i in 0..CUSTOMERS as usize {
@@ -191,7 +205,14 @@ fn run(seed: u64, steps: usize) -> [u32; 5] {
                     if !t.open_refs.is_empty() {
                         let k = rng.below(t.open_refs.len() as u64) as usize;
                         let (r, amt, payer) = t.open_refs[k].clone();
-                        if w.try_refund_unattributed(&t.token.address, &MuxedAddress::from(payer), &amt, &r).is_ok() {
+                        if w.try_refund_unattributed(
+                            &t.token.address,
+                            &MuxedAddress::from(payer),
+                            &amt,
+                            &r,
+                        )
+                        .is_ok()
+                        {
                             t.open_refs.remove(k);
                             used_refs.push(r);
                             ok[4] += 1;
@@ -218,5 +239,8 @@ fn held_always_covers_owed_under_random_operations() {
     }
     // The sequences must exercise the success paths, not only the rejections.
     std::println!("successful credits, payouts, batches, moves, refunds: {total:?}");
-    assert!(total.iter().all(|n| *n > 0), "an operation never succeeded: {total:?}");
+    assert!(
+        total.iter().all(|n| *n > 0),
+        "an operation never succeeded: {total:?}"
+    );
 }
