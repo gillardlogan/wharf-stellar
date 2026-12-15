@@ -25,6 +25,7 @@
     "@stellar/stellar-sdk": "^17.5.0"
   },
   "devDependencies": {
+    "@creit.tech/stellar-wallets-kit": "^2.8.0",
     "buffer": "^6.0.3",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.59.1"
