@@ -1,10 +1,17 @@
 // npm run keeper
-// One keeper pass: runs Wharf's watcher over recent ledgers for every Wharf in
-// ui/config.json and credits W-address deposits for that Wharf's listed
-// customers. Built for a scheduled GitHub Actions job (.github/workflows/keeper.yml),
-// so it keeps no state between runs: it rescans the last KEEPER_LOOKBACK
-// ledgers (default 4000, about 5.5 hours) and the contract's ref_used check
-// skips anything already credited or refunded.
+// Credits W-address deposits for every Wharf in ui/config.json, for that
+// Wharf's listed customers. Two ways to run it:
+//
+//   npm run keeper                 one pass over the last KEEPER_LOOKBACK ledgers
+//                                  (default 4000, about 5.5 hours), then exit
+//   KEEPER_LOOP_MINUTES=340 npm run keeper
+//                                  the same first pass, then follow new ledgers
+//                                  every KEEPER_EVERY_SECONDS (default 60) until
+//                                  the time is up
+//
+// GitHub Actions runs both (.github/workflows/keeper.yml and keeper-loop.yml).
+// Nothing is kept between runs: each starts with a fresh scan, and the
+// contract's ref_used check skips anything already credited or refunded.
 //
 // Needs KEEPER_SECRET: a testnet-only key that is the contracts' attester.
 // In GitHub it is a repository Actions secret; it is never in the repo.
@@ -22,30 +29,58 @@ const { view } = await import("../src/stellar.js");
 
 const config = JSON.parse(readFileSync(join(APP_DIR, "ui", "config.json"), "utf8"));
 const lookback = Number(process.env.KEEPER_LOOKBACK || 4000);
+const loopMinutes = Number(process.env.KEEPER_LOOP_MINUTES || 0);
+const everyMs = Number(process.env.KEEPER_EVERY_SECONDS || 60) * 1000;
 const tokens = config.tokens.map((t) => t.id);
-const code = (id) => config.tokens.find((t) => t.id === id)?.code || id.slice(0, 6);
-const lines = [];
+const stamp = () => new Date().toISOString().slice(11, 19) + "Z";
+const credited = [];
 let errors = 0;
 
+const watchers = [];
 for (const w of config.wharfs) {
   const cfg = await view(w.id, "config", []);
   if (cfg.attester !== keeper.publicKey()) {
     console.log(w.label + ": keeper is not this contract's attester (" + cfg.attester + "), skipping");
-    lines.push("| " + w.label + " | skipped: keeper is not the attester | | |");
     continue;
   }
   const store = new Store(null);
-  const watcher = new Watcher({ wharfId: w.id, tokens, attester: keeper, store, knownCustomers: new Set(w.customers.map(String)), lookback, log: (m) => console.log("  " + m) });
-  await watcher.poll();
-  const deps = Object.values(store.data.deposits);
-  const fresh = deps.filter((d) => d.settleTx && d.status === "credited" && !store.data.events.some((e) => e.txHash === d.settleTx));
-  for (const d of fresh) lines.push("| " + w.label + " | credited customer " + d.customer + " | " + Number(d.amount) / 1e7 + " " + code(d.token) + " | " + d.settleTx + " |");
-  errors += deps.filter((d) => d.status === "error").length;
-  const counts = deps.reduce((m, d) => ((m[d.status] = (m[d.status] || 0) + 1), m), {});
-  console.log(w.label + ": " + deps.length + " deposits in the last " + lookback + " ledgers " + JSON.stringify(counts) + ", credited now: " + fresh.length);
+  const watcher = new Watcher({
+    wharfId: w.id, tokens, attester: keeper, store, knownCustomers: new Set(w.customers.map(String)), lookback,
+    log: (m) => {
+      console.log(stamp() + " " + w.label + " " + m);
+      const c = /^credited (\d+) \+(\d+) tx (\w+)/.exec(m);
+      if (c) credited.push({ wharf: w.label, customer: c[1], amount: c[2], tx: c[3] });
+    },
+  });
+  watchers.push({ w, watcher, store });
+}
+
+async function pass() {
+  for (const { w, watcher, store } of watchers) {
+    try {
+      await watcher.poll();
+    } catch (e) {
+      errors++;
+      console.log(stamp() + " " + w.label + " poll failed: " + String(e.message || e).slice(0, 200));
+    }
+    for (const d of Object.values(store.data.deposits)) if (d.status === "error" && !d.reported) { errors++; d.reported = true; }
+  }
+}
+
+await pass();
+for (const { w, store } of watchers) {
+  const counts = Object.values(store.data.deposits).reduce((m, d) => ((m[d.status] = (m[d.status] || 0) + 1), m), {});
+  console.log(w.label + ": deposits in the last " + lookback + " ledgers " + JSON.stringify(counts));
+}
+const until = Date.now() + loopMinutes * 60000;
+while (Date.now() + everyMs < until) {
+  await new Promise((r) => setTimeout(r, everyMs));
+  await pass();
 }
 
 if (process.env.GITHUB_STEP_SUMMARY) {
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### Wharf keeper\n\n" + (lines.length ? "| Wharf | Action | Amount | Tx |\n|---|---|---|---|\n" + lines.join("\n") : "Nothing to credit.") + "\n");
+  const rows = credited.map((c) => "| " + c.wharf + " | " + c.customer + " | " + Number(c.amount) / 1e7 + " | " + c.tx + " |");
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, "### Wharf keeper\n\n" + (rows.length ? "| Wharf | Customer | Amount | Credit tx |\n|---|---|---|---|\n" + rows.join("\n") : "Nothing to credit.") + "\n");
 }
+console.log("credited " + credited.length + ", errors " + errors);
 process.exit(errors ? 1 : 0);
