@@ -303,6 +303,18 @@
                       "key": {
                         "vec": [
                           {
+                            "symbol": "Head"
+                          }
+                        ]
+                      },
+                      "val": {
+                        "bytes": "309bdf558d9357acc57c85b555d6dca50c865ff6815d425988bc0287299397e4"
+                      }
+                    },
+                    {
+                      "key": {
+                        "vec": [
+                          {
                             "symbol": "Operator"
                           }
                         ]
@@ -321,6 +333,18 @@
                       },
                       "val": {
                         "bool": false
+                      }
+                    },
+                    {
+                      "key": {
+                        "vec": [
+                          {
+                            "symbol": "Seq"
+                          }
+                        ]
+                      },
+                      "val": {
+                        "u64": "2"
                       }
                     }
                   ]

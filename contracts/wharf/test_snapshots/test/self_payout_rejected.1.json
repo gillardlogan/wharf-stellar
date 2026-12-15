@@ -370,6 +370,18 @@
                       "key": {
                         "vec": [
                           {
+                            "symbol": "Head"
+                          }
+                        ]
+                      },
+                      "val": {
+                        "bytes": "dafc7de3e6e18065a2fbb93fcb85b75a2c9cdbf39fbc5e32f44d582acebac1a3"
+                      }
+                    },
+                    {
+                      "key": {
+                        "vec": [
+                          {
                             "symbol": "Operator"
                           }
                         ]
@@ -388,6 +400,34 @@
                       },
                       "val": {
                         "bool": false
+                      }
+                    },
+                    {
+                      "key": {
+                        "vec": [
+                          {
+                            "symbol": "Seq"
+                          }
+                        ]
+                      },
+                      "val": {
+                        "u64": "1"
+                      }
+                    },
+                    {
+                      "key": {
+                        "vec": [
+                          {
+                            "symbol": "Tokens"
+                          }
+                        ]
+                      },
+                      "val": {
+                        "vec": [
+                          {
+                            "address": "CACMVW2KK4H5FZDFF2AUCAKQTEJMZZWJUIZF23XMRVYQBSXYLHZ6BKWN"
+                          }
+                        ]
                       }
                     }
                   ]
