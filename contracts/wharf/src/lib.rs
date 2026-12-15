@@ -33,8 +33,11 @@
 //! memos cannot do because a transaction carries only one memo.
 
 use soroban_sdk::{
+    auth::{ContractContext, InvokerContractAuthEntry, SubContractInvocation},
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, token,
-    Address, BytesN, ContractExecutable, Env, MuxedAddress, Vec,
+    vec,
+    xdr::ToXdr,
+    Address, Bytes, BytesN, ContractExecutable, Env, IntoVal, MuxedAddress, Symbol, Vec,
 };
 
 const DAY_SECS: u64 = 86_400;
@@ -45,6 +48,15 @@ const INSTANCE_BUMP: u32 = 60 * 17_280;
 const INSTANCE_THRESHOLD: u32 = 30 * 17_280;
 /// Maximum number of payouts in one batch call (keeps resource use predictable).
 pub const MAX_BATCH: u32 = 25;
+/// Maximum number of legs in one cross-Wharf settlement (each leg is a
+/// cross-contract call plus a token transfer).
+pub const MAX_SETTLE: u32 = 10;
+/// Maximum number of tokens a Wharf tracks for its proof of reserves.
+pub const MAX_TOKENS: u32 = 10;
+/// If the contract has been paused for this long, a customer's bound owner
+/// can still withdraw (the "escape hatch"), so a pause can never become a
+/// permanent freeze of customer funds.
+pub const ESCAPE_DELAY: u64 = 7 * DAY_SECS;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -70,6 +82,16 @@ pub enum Error {
     TokenNotEnabled = 9,
     /// A payout may not be sent back into this same contract.
     SelfPayout = 10,
+    /// No owner key is bound to this customer.
+    NoOwner = 11,
+    /// This customer already has an owner; only that owner can hand it on.
+    OwnerAlreadyBound = 12,
+    /// The customer's owner has locked the balance against operator outflows.
+    CustomerLocked = 13,
+    /// The contract holds less of a token than it owes customers.
+    Insolvent = 14,
+    /// The token registry is full.
+    TooManyTokens = 15,
 }
 
 #[contracttype]
@@ -89,6 +111,20 @@ enum DataKey {
     Owed(Address),
     /// Deposit reference already used.
     Ref(BytesN<32>),
+    /// Owner key bound to a customer id.
+    Owner(u64),
+    /// Owner has locked this customer against operator outflows.
+    Locked(u64),
+    /// Ledger timestamp at which the current pause began.
+    PausedAt,
+    /// Tokens covered by prove_reserves().
+    Tokens,
+    /// Journal: hash chain over every customer balance change.
+    Head,
+    /// Journal: number of entries.
+    Seq,
+    /// Result of the most recent prove_reserves().
+    LastProof,
 }
 
 /// One line of a batch payout.
@@ -110,6 +146,39 @@ pub struct Config {
     pub operator: Address,
     pub attester: Address,
     pub paused: bool,
+}
+
+/// One leg of a cross-Wharf settlement: debit 'customer' here and credit
+/// 'to_customer' at another Wharf instance 'wharf' in the same call.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SettleLeg {
+    pub customer: u64,
+    pub wharf: Address,
+    pub to_customer: u64,
+    pub amount: i128,
+}
+
+/// Held versus owed for one token.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Reserve {
+    pub token: Address,
+    pub held: i128,
+    pub owed: i128,
+    pub surplus: i128,
+}
+
+/// A proof of reserves: every tracked token is fully backed, and the journal
+/// head commits to every customer balance change made so far.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ReservesProof {
+    pub reserves: Vec<Reserve>,
+    pub journal_seq: u64,
+    pub journal_head: BytesN<32>,
+    pub ledger: u32,
+    pub timestamp: u64,
 }
 
 // ----- events ---------------------------------------------------------------
@@ -177,6 +246,77 @@ pub struct Refunded {
     pub to_muxed_id: Option<u64>,
     pub amount: i128,
     pub deposit_ref: BytesN<32>,
+}
+
+/// An owner key was bound to a customer (previous is None on first binding).
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct OwnerBound {
+    #[topic]
+    pub customer: u64,
+    pub owner: Address,
+    pub previous: Option<Address>,
+}
+
+/// The owner locked or unlocked the customer against operator outflows.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LockSet {
+    #[topic]
+    pub customer: u64,
+    pub locked: bool,
+}
+
+/// The customer's owner withdrew their own balance (no operator involved).
+/// 'escape' is true when it went through the long-pause escape hatch.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Withdrawn {
+    #[topic]
+    pub customer: u64,
+    #[topic]
+    pub token: Address,
+    pub to: Address,
+    pub to_muxed_id: Option<u64>,
+    pub amount: i128,
+    pub balance: i128,
+    pub escape: bool,
+}
+
+/// Balance left this Wharf and was credited to a customer of another Wharf
+/// in the same call.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Settled {
+    #[topic]
+    pub customer: u64,
+    #[topic]
+    pub token: Address,
+    pub to_wharf: Address,
+    pub to_customer: u64,
+    pub amount: i128,
+    pub balance: i128,
+    pub by_owner: bool,
+}
+
+/// Anyone checked one token's books on-chain.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Reconciled {
+    #[topic]
+    pub token: Address,
+    pub held: i128,
+    pub owed: i128,
+    pub surplus: i128,
+}
+
+/// Anyone proved reserves for every tracked token.
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ReservesProven {
+    pub journal_seq: u64,
+    pub journal_head: BytesN<32>,
+    pub reserves: Vec<Reserve>,
 }
 
 #[contractevent]
@@ -250,8 +390,8 @@ impl Wharf {
             panic_with_error!(&env, Error::Unbacked);
         }
         Self::set_owed(&env, &token, owed);
-        let balance = Self::bal_of(&env, customer, &token) + amount;
-        Self::set_bal(&env, customer, &token, balance);
+        Self::track_token(&env, &token);
+        let balance = Self::change_bal(&env, customer, &token, amount);
         Credited {
             customer,
             token,
@@ -283,8 +423,7 @@ impl Wharf {
         }
         token::Client::new(&env, &token).transfer(&from, &me, &amount);
         Self::set_owed(&env, &token, Self::owed_of(&env, &token) + amount);
-        let balance = Self::bal_of(&env, customer, &token) + amount;
-        Self::set_bal(&env, customer, &token, balance);
+        let balance = Self::change_bal(&env, customer, &token, amount);
         Deposited {
             customer,
             token,
@@ -341,13 +480,9 @@ impl Wharf {
         Self::operator(&env).require_auth();
         Self::not_paused(&env);
         positive(&env, amount);
-        let from_bal = Self::bal_of(&env, from_customer, &token);
-        if from_bal < amount {
-            panic_with_error!(&env, Error::InsufficientBalance);
-        }
-        Self::set_bal(&env, from_customer, &token, from_bal - amount);
-        let to_bal = Self::bal_of(&env, to_customer, &token);
-        Self::set_bal(&env, to_customer, &token, to_bal + amount);
+        Self::not_locked(&env, from_customer);
+        Self::change_bal(&env, from_customer, &token, -amount);
+        Self::change_bal(&env, to_customer, &token, amount);
         Moved {
             from_customer,
             to_customer,
@@ -390,6 +525,194 @@ impl Wharf {
         .publish(&env);
     }
 
+    // ----- customer owner (self-custody on demand) ---------------------------
+
+    /// Bind an owner key to a customer. Needs BOTH the operator (who knows the
+    /// customer) and the owner (who proves they control the key), so neither
+    /// side can bind on its own. A customer can be bound only once; after that
+    /// only the owner can hand it on (transfer_owner), never the operator.
+    pub fn bind_owner(env: Env, customer: u64, owner: Address) {
+        Self::operator(&env).require_auth();
+        owner.require_auth();
+        Self::not_paused(&env);
+        let key = DataKey::Owner(customer);
+        if env.storage().persistent().has(&key) {
+            panic_with_error!(&env, Error::OwnerAlreadyBound);
+        }
+        env.storage().persistent().set(&key, &owner);
+        bump_persistent(&env, &key);
+        OwnerBound {
+            customer,
+            owner,
+            previous: None,
+        }
+        .publish(&env);
+    }
+
+    /// The current owner hands the customer to a new owner key (both sign).
+    /// Works while paused, so a customer can rotate a key at risk at any time.
+    pub fn transfer_owner(env: Env, customer: u64, new_owner: Address) {
+        let cur = Self::owner_req(&env, customer);
+        cur.require_auth();
+        new_owner.require_auth();
+        bump_instance(&env);
+        let key = DataKey::Owner(customer);
+        env.storage().persistent().set(&key, &new_owner);
+        bump_persistent(&env, &key);
+        OwnerBound {
+            customer,
+            owner: new_owner,
+            previous: Some(cur),
+        }
+        .publish(&env);
+    }
+
+    /// The owner locks (or unlocks) their balance against operator outflows:
+    /// while locked, payout, batch_payout, settle and move_balance from this
+    /// customer fail, so a stolen operator key cannot touch it. Deposits and
+    /// credits still arrive normally. Only the owner can unlock.
+    pub fn set_locked(env: Env, customer: u64, locked: bool) {
+        Self::owner_req(&env, customer).require_auth();
+        bump_instance(&env);
+        let key = DataKey::Locked(customer);
+        if locked {
+            env.storage().persistent().set(&key, &true);
+            bump_persistent(&env, &key);
+        } else {
+            env.storage().persistent().remove(&key);
+        }
+        LockSet { customer, locked }.publish(&env);
+    }
+
+    /// The customer's owner withdraws their own balance to any G, M, C or W
+    /// address, with no operator involved. Counts toward the token's daily
+    /// limit and stops while paused, except through the escape hatch: once a
+    /// pause has lasted ESCAPE_DELAY, owners can withdraw regardless of the
+    /// pause and the daily limit.
+    pub fn withdraw(
+        env: Env,
+        customer: u64,
+        token: Address,
+        to: MuxedAddress,
+        amount: i128,
+    ) -> i128 {
+        Self::owner_req(&env, customer).require_auth();
+        let escape = Self::owner_gate(&env, &token, amount);
+        let balance = Self::send_out(&env, &token, customer, &to, amount);
+        Withdrawn {
+            customer,
+            token,
+            to: to.address(),
+            to_muxed_id: to.id(),
+            amount,
+            balance,
+            escape,
+        }
+        .publish(&env);
+        balance
+    }
+
+    /// The owner moves their balance straight into their account at another
+    /// Wharf (another business), credited there in the same call through its
+    /// trustless deposit(). No operator, attester or watcher on either side.
+    pub fn withdraw_to_wharf(
+        env: Env,
+        customer: u64,
+        token: Address,
+        wharf: Address,
+        to_customer: u64,
+        amount: i128,
+    ) -> i128 {
+        Self::owner_req(&env, customer).require_auth();
+        Self::owner_gate(&env, &token, amount);
+        Self::send_to_wharf(&env, &token, customer, &wharf, to_customer, amount, true)
+    }
+
+    // ----- operator: cross-Wharf settlement -------------------------------
+
+    /// Atomic settlement across businesses: pay up to MAX_SETTLE customers of
+    /// OTHER Wharf instances, each credited at its destination in the same
+    /// call (through the destination's own deposit()). Every leg settles or
+    /// none does. One operator signature, one daily-limit check for the total,
+    /// and locked customers are refused.
+    pub fn settle(env: Env, token: Address, legs: Vec<SettleLeg>) -> i128 {
+        Self::operator(&env).require_auth();
+        Self::not_paused(&env);
+        let n = legs.len();
+        if n == 0 || n > MAX_SETTLE {
+            panic_with_error!(&env, Error::BadBatch);
+        }
+        let mut total: i128 = 0;
+        for l in legs.iter() {
+            positive(&env, l.amount);
+            total = total
+                .checked_add(l.amount)
+                .unwrap_or_else(|| panic_with_error!(&env, Error::InvalidAmount));
+        }
+        Self::spend_limit(&env, &token, total);
+        for l in legs.iter() {
+            Self::not_locked(&env, l.customer);
+            Self::send_to_wharf(
+                &env,
+                &token,
+                l.customer,
+                &l.wharf,
+                l.to_customer,
+                l.amount,
+                false,
+            );
+        }
+        total
+    }
+
+    // ----- anyone: on-chain books checks ------------------------------------
+
+    /// Check one token's books on-chain: fails with Insolvent if the contract
+    /// holds less than it owes, otherwise emits Reconciled and returns the figures.
+    pub fn reconcile(env: Env, token: Address) -> Reserve {
+        bump_instance(&env);
+        let r = Self::reserve_of(&env, &token);
+        Reconciled {
+            token: r.token.clone(),
+            held: r.held,
+            owed: r.owed,
+            surplus: r.surplus,
+        }
+        .publish(&env);
+        r
+    }
+
+    /// Proof of reserves anyone can call: checks held >= owed for EVERY token
+    /// this Wharf tracks (fails with Insolvent otherwise), records the result
+    /// with the journal head, which commits to every customer balance change,
+    /// and emits ReservesProven. An independent verifier replays the balance
+    /// events, recomputes the head and the per-customer balances, and checks
+    /// they sum to 'owed'.
+    pub fn prove_reserves(env: Env) -> ReservesProof {
+        bump_instance(&env);
+        let mut reserves = Vec::new(&env);
+        for t in Self::tokens(env.clone()).iter() {
+            reserves.push_back(Self::reserve_of(&env, &t));
+        }
+        let (journal_seq, journal_head) = Self::journal(env.clone());
+        let proof = ReservesProof {
+            reserves: reserves.clone(),
+            journal_seq,
+            journal_head: journal_head.clone(),
+            ledger: env.ledger().sequence(),
+            timestamp: env.ledger().timestamp(),
+        };
+        env.storage().persistent().set(&DataKey::LastProof, &proof);
+        bump_persistent(&env, &DataKey::LastProof);
+        ReservesProven {
+            journal_seq,
+            journal_head,
+            reserves,
+        }
+        .publish(&env);
+        proof
+    }
+
     // ----- admin ------------------------------------------------------------
 
     /// Enable payouts of a token, capped at 'daily_limit' per UTC day.
@@ -403,6 +726,7 @@ impl Wharf {
             .persistent()
             .set(&DataKey::Limit(token.clone()), &daily_limit);
         bump_persistent(&env, &DataKey::Limit(token.clone()));
+        Self::track_token(&env, &token);
         LimitSet { token, daily_limit }.publish(&env);
     }
 
@@ -424,7 +748,14 @@ impl Wharf {
     /// Pause stops credits and all outflows. Views keep working.
     pub fn set_paused(env: Env, paused: bool) {
         Self::admin(&env).require_auth();
-        env.storage().instance().set(&DataKey::Paused, &paused);
+        let s = env.storage().instance();
+        let was: bool = s.get(&DataKey::Paused).unwrap_or(false);
+        if paused && !was {
+            s.set(&DataKey::PausedAt, &env.ledger().timestamp());
+        } else if !paused {
+            s.remove(&DataKey::PausedAt);
+        }
+        s.set(&DataKey::Paused, &paused);
         PausedSet { paused }.publish(&env);
     }
 
@@ -484,21 +815,185 @@ impl Wharf {
         }
     }
 
+    pub fn owner(env: Env, customer: u64) -> Option<Address> {
+        env.storage().persistent().get(&DataKey::Owner(customer))
+    }
+
+    pub fn locked(env: Env, customer: u64) -> bool {
+        env.storage().persistent().has(&DataKey::Locked(customer))
+    }
+
+    /// Tokens covered by prove_reserves (every token ever enabled or credited).
+    pub fn tokens(env: Env) -> Vec<Address> {
+        env.storage()
+            .instance()
+            .get(&DataKey::Tokens)
+            .unwrap_or(Vec::new(&env))
+    }
+
+    /// (entries, head) of the balance journal. The head starts at 32 zero bytes;
+    /// each change sets head = sha256(head || seq u64 BE || customer u64 BE ||
+    /// token as XDR ScVal || delta i128 BE).
+    pub fn journal(env: Env) -> (u64, BytesN<32>) {
+        let s = env.storage().instance();
+        (
+            s.get(&DataKey::Seq).unwrap_or(0),
+            s.get(&DataKey::Head)
+                .unwrap_or(BytesN::from_array(&env, &[0; 32])),
+        )
+    }
+
+    pub fn last_proof(env: Env) -> Option<ReservesProof> {
+        env.storage().persistent().get(&DataKey::LastProof)
+    }
+
     // ----- internals --------------------------------------------------------
 
-    fn pay_one(env: &Env, token: &Address, customer: u64, to: &MuxedAddress, amount: i128) -> i128 {
+    /// Debit a customer and send tokens out of the contract (no auth, no limit).
+    fn send_out(
+        env: &Env,
+        token: &Address,
+        customer: u64,
+        to: &MuxedAddress,
+        amount: i128,
+    ) -> i128 {
         positive(env, amount);
         if to.address() == env.current_contract_address() {
             panic_with_error!(env, Error::SelfPayout);
         }
-        let bal = Self::bal_of(env, customer, token);
-        if bal < amount {
-            panic_with_error!(env, Error::InsufficientBalance);
-        }
-        let new_bal = bal - amount;
-        Self::set_bal(env, customer, token, new_bal);
+        let new_bal = Self::change_bal(env, customer, token, -amount);
         Self::set_owed(env, token, Self::owed_of(env, token) - amount);
         token::Client::new(env, token).transfer(&env.current_contract_address(), to, &amount);
+        new_bal
+    }
+
+    /// Debit a customer here and credit 'to_customer' at Wharf 'wharf' by calling
+    /// its deposit() with this contract as the payer. This contract authorises
+    /// exactly one token transfer (itself -> wharf, amount) for that call.
+    fn send_to_wharf(
+        env: &Env,
+        token: &Address,
+        customer: u64,
+        wharf: &Address,
+        to_customer: u64,
+        amount: i128,
+        by_owner: bool,
+    ) -> i128 {
+        positive(env, amount);
+        let me = env.current_contract_address();
+        if *wharf == me {
+            panic_with_error!(env, Error::SelfPayout);
+        }
+        let balance = Self::change_bal(env, customer, token, -amount);
+        Self::set_owed(env, token, Self::owed_of(env, token) - amount);
+        env.authorize_as_current_contract(vec![
+            env,
+            InvokerContractAuthEntry::Contract(SubContractInvocation {
+                context: ContractContext {
+                    contract: token.clone(),
+                    fn_name: Symbol::new(env, "transfer"),
+                    args: (me.clone(), wharf.clone(), amount).into_val(env),
+                },
+                sub_invocations: Vec::new(env),
+            }),
+        ]);
+        WharfClient::new(env, wharf).deposit(&me, &to_customer, token, &amount);
+        Settled {
+            customer,
+            token: token.clone(),
+            to_wharf: wharf.clone(),
+            to_customer,
+            amount,
+            balance,
+            by_owner,
+        }
+        .publish(env);
+        balance
+    }
+
+    /// Pause and limit rules for an owner's own outflow. Returns true when the
+    /// escape hatch applies (paused for at least ESCAPE_DELAY).
+    fn owner_gate(env: &Env, token: &Address, amount: i128) -> bool {
+        bump_instance(env);
+        positive(env, amount);
+        let s = env.storage().instance();
+        if s.get(&DataKey::Paused).unwrap_or(false) {
+            let at: Option<u64> = s.get(&DataKey::PausedAt);
+            match at {
+                Some(t) if env.ledger().timestamp() >= t.saturating_add(ESCAPE_DELAY) => {
+                    return true
+                }
+                _ => panic_with_error!(env, Error::Paused),
+            }
+        }
+        Self::spend_limit(env, token, amount);
+        false
+    }
+
+    fn owner_req(env: &Env, customer: u64) -> Address {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Owner(customer))
+            .unwrap_or_else(|| panic_with_error!(env, Error::NoOwner))
+    }
+
+    fn not_locked(env: &Env, customer: u64) {
+        if env.storage().persistent().has(&DataKey::Locked(customer)) {
+            panic_with_error!(env, Error::CustomerLocked);
+        }
+    }
+
+    fn reserve_of(env: &Env, token: &Address) -> Reserve {
+        let held = token::Client::new(env, token).balance(&env.current_contract_address());
+        let owed = Self::owed_of(env, token);
+        if held < owed {
+            panic_with_error!(env, Error::Insolvent);
+        }
+        Reserve {
+            token: token.clone(),
+            held,
+            owed,
+            surplus: held - owed,
+        }
+    }
+
+    fn track_token(env: &Env, token: &Address) {
+        let mut v = Self::tokens(env.clone());
+        if v.contains(token) {
+            return;
+        }
+        if v.len() >= MAX_TOKENS {
+            panic_with_error!(env, Error::TooManyTokens);
+        }
+        v.push_back(token.clone());
+        env.storage().instance().set(&DataKey::Tokens, &v);
+    }
+
+    /// Apply a signed change to a customer's balance (never below zero) and
+    /// append it to the journal. Returns the new balance.
+    fn change_bal(env: &Env, customer: u64, token: &Address, delta: i128) -> i128 {
+        let b = Self::bal_of(env, customer, token) + delta;
+        if b < 0 {
+            panic_with_error!(env, Error::InsufficientBalance);
+        }
+        Self::set_bal(env, customer, token, b);
+        let (seq, head) = Self::journal(env.clone());
+        let seq = seq + 1;
+        let mut pre = Bytes::from_array(env, &head.to_array());
+        pre.extend_from_array(&seq.to_be_bytes());
+        pre.extend_from_array(&customer.to_be_bytes());
+        pre.append(&token.clone().to_xdr(env));
+        pre.extend_from_array(&delta.to_be_bytes());
+        let h: BytesN<32> = env.crypto().sha256(&pre).into();
+        let s = env.storage().instance();
+        s.set(&DataKey::Head, &h);
+        s.set(&DataKey::Seq, &seq);
+        b
+    }
+
+    fn pay_one(env: &Env, token: &Address, customer: u64, to: &MuxedAddress, amount: i128) -> i128 {
+        Self::not_locked(env, customer);
+        let new_bal = Self::send_out(env, token, customer, to, amount);
         PaidOut {
             customer,
             token: token.clone(),
@@ -615,3 +1110,5 @@ fn bump_instance(env: &Env) {
 mod prop_test;
 #[cfg(test)]
 mod test;
+#[cfg(test)]
+mod test_onchain;
