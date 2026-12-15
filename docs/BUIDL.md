@@ -19,6 +19,16 @@ One contract, a million deposit addresses, no memos: every customer gets their o
 
 ## The problem
 
+> "[A] smart account that holds customer balances has no way to tell incoming payments apart, which has meant one contract per customer. That works for ten customers. It doesn't work for a million."
+> — Stellar, [Introducing Bell: Protocol 30 on Stellar](https://stellar.org/blog/developers/introducing-bell-protocol-30-on-stellar)
+
+Wharf is built for the businesses that line describes: **exchanges, custodians and anchors that hold pooled customer funds**. Two more lines from Stellar's docs set out what they are stuck with today:
+
+- Payments from smart-wallet (contract) accounts can't carry a memo: "This kind of transaction doesn’t allow for the ‘memo’ field to be used" ([Sending and receiving with contract accounts](https://developers.stellar.org/docs/build/guides/transactions/send-and-receive-c-accounts)).
+- A pooled account gives up the ledger's guarantees: "You can no longer rely on the Stellar ledger to accumulate value, handle errors and atomicity, or manage transactions on an account-by-account basis" ([Pooled accounts: muxed accounts and memos](https://developers.stellar.org/docs/build/guides/transactions/pooled-accounts-muxed-accounts-memos)).
+
+Wharf puts the per-customer ledger back on-chain, in one contract, with one free W address per customer.
+
 Exchanges, custodians, payment processors and payroll apps hold funds for many customers in one place, so every incoming payment has to be matched to a customer. On Stellar that has meant a memo. Customers forget or mistype memos, and the money arrives with no owner: a support ticket, a manual search, sometimes a loss. A memo also can't do more than label one transaction. Paying several exchange users at once isn't possible, and only the business can see how the pooled funds are split.
 
 ## The solution
