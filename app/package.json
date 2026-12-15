@@ -18,7 +18,8 @@
     "refresh": "node scripts/refresh.js",
     "upgrade": "node scripts/upgrade.js",
     "keeper": "node scripts/keeper.js",
-    "test:e2e": "node --test test/e2e/*.test.mjs"
+    "test:e2e": "node --test test/e2e/*.test.mjs",
+    "onchain-demo": "node scripts/onchain-demo.js"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
