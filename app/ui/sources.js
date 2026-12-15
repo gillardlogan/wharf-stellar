@@ -30,9 +30,9 @@ export function liveSource(config) {
       name: String(scValToNative(e.topic[0])), topics: e.topic.slice(1).map((t) => String(scValToNative(t))), data: jsonSafe(scValToNative(e.value)),
     });
     if (!a) {
-      const [health, latest] = await Promise.all([server.getHealth(), server.getLatestLedger()]);
+      const health = await server.getHealth(); // latestLedger and oldestLedger in one call
       a = { events: [], cursor: null };
-      for (const [start, end] of ledgerWindows(health.oldestLedger + 10, latest.sequence + 1, 8000)) {
+      for (const [start, end] of ledgerWindows(health.oldestLedger + 10, health.latestLedger + 1, 8000)) {
         const res = await server.getEvents({ startLedger: start, endLedger: end, filters, limit: 100 });
         a.events.push(...res.events.map(toRow));
         a.cursor = res.cursor || a.cursor;
