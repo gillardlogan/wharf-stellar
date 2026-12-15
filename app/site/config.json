@@ -64,6 +64,14 @@
     {
       "tx": "52111014aa296a9da90b78285c07ce6ce960ef0c9c311fdd2b33eedfb986f347",
       "what": "Merchant Wharf enables TESTUSD with its own daily limit"
+    },
+    {
+      "tx": "4424e4edc58f2f09ce4720562c9daf91460fa53e81ae7f22bca69cc3552f612f",
+      "what": "A browser wallet pays customer 1001's W address (no memo)"
+    },
+    {
+      "tx": "4f42058ecb2e9e6f3a3c7cb8281a30c849bb7bdefb4df77dfac96bb5d96f59f2",
+      "what": "The hosted keeper credits it 55 seconds later"
     }
   ],
   "memoDemo": {
