@@ -24,7 +24,7 @@ jobs:
 
   app:
     name: App (node --test, site bundle)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright 1.59 has no browser build for ubuntu-latest (26.04) yet
     defaults:
       run:
         working-directory: app

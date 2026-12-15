@@ -69,7 +69,8 @@ before(async () => {
     } catch { res.writeHead(404).end(); }
   }).listen(0);
   base = "http://127.0.0.1:" + server.address().port + "/";
-  browser = await chromium.launch({ args: ["--no-sandbox"] });
+  // CHROME_PATH lets it use an installed Chrome instead of a Playwright download.
+  browser = await chromium.launch({ args: ["--no-sandbox"], executablePath: process.env.CHROME_PATH || undefined });
 });
 after(async () => { await browser?.close(); server?.close(); });
 
