@@ -179,3 +179,12 @@ A visitor-style run on the live site (headless Chromium on https://gillardlogan.
 
 How the keeper runs: `keeper-loop.yml` is one Actions job that checks every minute for about 5 h 40 min, then starts its own next run. Its first run was started by hand (`workflow_dispatch`); after that it restarts itself, and an hourly schedule restarts it if the chain breaks. The 5-minute scheduled `keeper.yml` is a backstop. At the time of this payment GitHub had not yet started any scheduled run of either workflow (they were added about an hour earlier, and GitHub can delay schedules on new workflows), so this credit came from the loop, not from a cron run.
 
+A second visitor-style run at 16:39 NZDT, after the site started showing how long the keeper takes:
+
+| Step | Transaction | Time (NZDT) |
+| --- | --- | --- |
+| Browser wallet GAIXJ…BSXQ pays 1 XLM to customer 1001's W address (ledger 6256462) | [4424e4ed…2f612f](https://stellar.expert/explorer/testnet/tx/4424e4edc58f2f09ce4720562c9daf91460fa53e81ae7f22bca69cc3552f612f) | 16:39:23 |
+| Keeper credits customer 1001, 30 → 31 XLM (ledger 6256473) | [4f42058e…96f59f2](https://stellar.expert/explorer/testnet/tx/4f42058ecb2e9e6f3a3c7cb8281a30c849bb7bdefb4df77dfac96bb5d96f59f2) | 16:40:18 |
+
+As of 16:45 NZDT GitHub had still not started any scheduled run of either keeper workflow (0 runs with event `schedule` about 2.5 hours after they were added), so every hosted credit so far came from the self-restarting loop.
+
