@@ -10,7 +10,8 @@ import { readFile } from "node:fs/promises";
 import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
-import { TransactionBuilder, scValToNative, Networks, SorobanDataBuilder, nativeToScVal, Address } from "@stellar/stellar-sdk";
+import { depositAddress } from "../../src/core.js";
+import { TransactionBuilder, scValToNative, xdr, Networks, SorobanDataBuilder, nativeToScVal, Address } from "@stellar/stellar-sdk";
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "site");
 const config = JSON.parse(await readFile(join(SITE, "config.json"), "utf8"));
@@ -29,7 +30,25 @@ const views = {
   balance: ([customer]) => i128((BigInt(customer) % 100n) * XLM),
   ref_used: () => nativeToScVal(false),
   config: () => nativeToScVal({ admin: new Address(G), attester: new Address(G), operator: new Address(G), paused: false }),
+  // On-chain features: proof of reserves, journal, owners and locks.
+  tokens: () => xdr.ScVal.scvVec(config.tokens.map((t) => new Address(t.id).toScVal())),
+  journal: () => xdr.ScVal.scvVec([nativeToScVal(9n, { type: "u64" }), xdr.ScVal.scvBytes(Buffer.alloc(32, 0xab))]),
+  last_proof: () => nativeToScVal({
+    journal_head: xdr.ScVal.scvBytes(Buffer.alloc(32, 0xab)), journal_seq: nativeToScVal(8n, { type: "u64" }), ledger: nativeToScVal(SEQ - 5, { type: "u32" }),
+    reserves: xdr.ScVal.scvVec(config.tokens.map((t, i) => nativeToScVal({ held: i128(BigInt(100 + i) * XLM), owed: i128(100n * XLM), surplus: i128(BigInt(i) * XLM), token: new Address(t.id) }))),
+    timestamp: nativeToScVal(1797300000n, { type: "u64" }),
+  }),
+  owner: ([customer]) => (String(customer) === "1001" ? new Address(G).toScVal() : xdr.ScVal.scvVoid()),
+  locked: ([customer]) => nativeToScVal(String(customer) === "1001"),
+  transfer: () => xdr.ScVal.scvVoid(),
 };
+// A real testnet account entry (the memo-demo pooled account), so the fake wallet's account "exists".
+const WALLET = "GASQ5AXA2WZ4GPBEVXIFVHVWUBPXIHKNYN6CLEX77WNPVPBOPGTGJ4JY";
+const WALLET_KEY = "AAAAAAAAAAAlDoLg1bPDPCSt0FqetqBfdB1Nw3wlkv/9mvq8LnmmZA==";
+const WALLET_ENTRY = { key: WALLET_KEY, xdr: "AAAAAAAAAAAlDoLg1bPDPCSt0FqetqBfdB1Nw3wlkv/9mvq8LnmmZAAAABdLcdiAAF9yDwAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAA", lastModifiedLedgerSeq: 6256378, extXdr: "AAAAAA==" };
+// Stands in for site/wallet.js (Stellar Wallets Kit): connects as WALLET, records what it is asked to sign, then declines.
+const FAKE_WALLET_JS = "export async function connect() { return { address: " + JSON.stringify(WALLET) + ", wallet: 'Test wallet', passphrase: " + JSON.stringify(Networks.TESTNET) + " }; }\n" +
+  "export async function sign(x, address, passphrase) { window.__signRequest = { x, address, passphrase }; throw new Error('User declined in the test wallet'); }\nexport async function disconnect() {}\n";
 
 const event = {
   type: "contract", ledger: SEQ - 20, ledgerClosedAt: "2026-12-15T02:47:58Z", contractId: MERCHANT,
@@ -45,7 +64,7 @@ function rpcResult(method, params) {
   switch (method) {
     case "getHealth": return { status: "healthy", latestLedger: SEQ, oldestLedger: SEQ - 100, ledgerRetentionWindow: 120960 };
     case "getNetwork": return { passphrase: Networks.TESTNET, protocolVersion: 30 };
-    case "getLedgerEntries": return { entries: [], latestLedger: SEQ };
+    case "getLedgerEntries": return { entries: (params.keys || []).includes(WALLET_KEY) ? [WALLET_ENTRY] : [], latestLedger: SEQ };
     case "getEvents": return { events: params.cursor ? [] : [event], latestLedger: SEQ, cursor: "0004294967296000-0000000001" };
     case "simulateTransaction": {
       const call = TransactionBuilder.fromXDR(params.transaction, Networks.TESTNET).operations[0].func.value;
@@ -125,6 +144,36 @@ test("the live demo renders from a stubbed RPC with no page errors", { timeout: 
   mark("Keeper line");
   // Keeper line uses the GitHub API stub.
   await page.waitForFunction(() => /running/.test(document.querySelector("#keeperLine")?.innerText || ""), null, { timeout: 15000 });
+  mark("Proof of reserves");
+  // Proof of reserves panel: last_proof() and journal() from the stub.
+  await page.waitForFunction(() => /Balance journal/.test(document.querySelector("#proofView")?.innerText || ""), null, { timeout: 15000 });
+  const proof = await page.$eval("#proofView", (e) => e.innerText);
+  assert.match(proof, /ledger \d+/);
+  assert.equal((proof.match(/held ≥ owed/g) || []).length, config.tokens.length, "one row per tracked token");
+  assert.match(proof, /9\s+changes/);
+  assert.match(proof, /1 since the last proof/);
+  mark("Owners");
+  // Owner and lock per customer.
+  const row1001 = await page.$eval("#custs tr", (r) => r.innerText);
+  assert.match(row1001, /locked/);
+  // Settle panel names the two destination Wharfs.
+  assert.match(await page.$eval("#settleWho", (e) => e.innerText), /Merchant.*Harbour/s);
+  mark("Wallet pay");
+  // Pay from your wallet: the kit bundle is replaced by a fake that records the signing request and declines.
+  await page.route(/\/wallet\.js$/, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_WALLET_JS }));
+  await page.click("#payWallet");
+  await page.waitForFunction(() => /Stopped:/.test(document.querySelector("#payLog")?.innerText || ""), null, { timeout: 15000 });
+  const payLog = await page.$eval("#payLog", (e) => e.innerText);
+  assert.match(payLog, /Connected Test wallet/);
+  assert.match(payLog, /User declined in the test wallet/);
+  assert.match(payLog, /Nothing was sent/);
+  const req = await page.evaluate(() => window.__signRequest);
+  assert.equal(req.address, WALLET);
+  assert.equal(req.passphrase, Networks.TESTNET);
+  const call = TransactionBuilder.fromXDR(req.x, Networks.TESTNET).operations[0].func.value;
+  assert.equal(String(call.functionName), "transfer", "the wallet is asked to sign a plain token transfer");
+  assert.equal(scValToNative(call.args[1]), depositAddress(MERCHANT, config.wharfs[0].customers[0]), "to customer's W address");
+  assert.ok(!calls.includes("sendTransaction"), "nothing is sent when the wallet declines");
   assert.deepEqual(errors, [], "no uncaught page errors");
   assert.ok(calls.includes("simulateTransaction") && calls.includes("getEvents"));
   await page.close();

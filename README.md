@@ -24,7 +24,7 @@ Built for Stellar Hacks: Full Orbit (December 2026). **Testnet only. Not audited
 ## Try it in 60 seconds
 
 1. **Open the [live demo](https://gillardlogan.github.io/wharf-stellar/)** and press **Run both payments** in "Memo vs W address". Your browser makes a throwaway testnet wallet (friendbot, free test XLM) and sends two real payments for customer 1001: one the old way, to a pooled account with the memo forgotten, which nobody can attribute; one to the customer's own W address, whose transfer event the page decodes to show `to_muxed_id = 1001`. A keeper (Wharf's watcher, run as an hourly GitHub Actions job) credits it later, and the page shows the credit when it lands.
-   Or use **Pay as a customer**: send to a W address and watch the keeper credit it, or press **Pay via deposit()** to be credited in the same transaction with no keeper at all. The rest of the page reads the contracts straight from testnet: treasury, balances, per-token limits, recent events, a W-address generator and an address inspector.
+   Or use **Pay as a customer**: the default button, **Pay via deposit()**, credits the customer in the same transaction with no keeper at all; **Send to their W address** makes the plain transfer any wallet can make, which the hourly keeper credits later. The rest of the page reads the contracts straight from testnet: treasury, balances, per-token limits, recent events, a W-address generator and an address inspector.
 2. **Run it yourself** (Node 22.12+, no Rust needed):
    ```bash
    git clone https://github.com/gillardlogan/wharf-stellar && cd wharf-stellar && ./run-demo.sh

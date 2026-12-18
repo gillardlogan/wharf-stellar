@@ -48,10 +48,11 @@
     <div class="row wrap">
       <label class="ctl">Customer <select id="payC"></select></label>
       <label class="ctl">Amount <input id="payAmt" class="amt" value="1" inputmode="decimal" aria-label="Amount in XLM"> XLM</label>
-      <button type="button" id="payW">Send to their W address</button>
-      <button type="button" class="ghost" id="payD">Pay via deposit() · instant</button>
+      <button type="button" id="payD">Pay via deposit() · instant</button>
+      <button type="button" class="ghost" id="payW">Send to their W address</button>
+      <button type="button" class="ghost" id="payWallet">Pay from your wallet</button>
     </div>
-    <p class="hint small-note"><b>W address:</b> what any wallet or exchange does; Wharf's keeper, which checks every minute, credits it. <b>deposit():</b> for contract-aware wallets; the contract credits it in the same transaction, no keeper. <span id="payHint" class="bad"></span></p>
+    <p class="hint small-note"><b>deposit():</b> the default. Your wallet calls the contract, which takes the payment and credits the customer in the same transaction: no keeper, no attester. <b>W address:</b> what any wallet or exchange can do today, a plain transfer; the network records the customer ID, and Wharf's keeper credits it on its next run. <b>Your wallet:</b> sign the same W-address payment in Varial (formerly Freighter), xBull, Albedo, LOBSTR, Hana or Rabet, set to Testnet. <span id="payHint" class="bad"></span></p>
     <p class="keeper" id="keeperLine"></p>
     <ol class="steps" id="payLog" aria-live="polite"></ol>
   </section>
@@ -78,6 +79,24 @@
   </section>
 
   <section class="grid">
+    <article class="panel live-only" id="reserves">
+      <h3>Proof of reserves: anyone can run it</h3>
+      <p class="hint"><code>prove_reserves()</code> needs no key and no role. For every token this Wharf tracks it checks that the contract holds at least what it owes its customers (it fails otherwise), stores the result and emits it with the head of a sha256 journal of every balance change.</p>
+      <div class="row wrap"><button type="button" id="proveBtn">Prove reserves now</button><span class="hint">from your throwaway testnet key</span></div>
+      <div id="proofView" aria-live="polite"><p class="hint">Reading the last proof…</p></div>
+      <ol class="steps" id="proveLog" aria-live="polite"></ol>
+    </article>
+
+    <article class="panel live-only" id="settle">
+      <h3>Settle across businesses in one transaction</h3>
+      <p class="hint">Your browser opens its own Wharf from the wasm already on testnet, with your key as its operator. Then one <code>settle()</code> pays <span id="settleWho">two other Wharfs' customers</span>. Each destination credits its customer through its own <code>deposit()</code> in that same transaction, or nothing happens at all.</p>
+      <div class="row wrap"><button type="button" id="settleBtn">Open my Wharf and settle</button><span class="hint">about 4 transactions the first time, 1 after that</span></div>
+      <ol class="steps" id="settleLog" aria-live="polite"></ol>
+      <div id="settleOut"></div>
+    </article>
+  </section>
+
+  <section class="grid">
     <article class="panel">
       <h3>Get a deposit address</h3>
       <p class="hint">Type any customer ID. The address is computed in your browser: same contract, different ID.</p>
@@ -101,7 +120,8 @@
   <section class="grid">
     <article class="panel">
       <h3>Customers</h3>
-      <table><thead><tr><th>ID</th><th class="num">Balance</th><th>Deposit address</th></tr></thead><tbody id="custs"></tbody></table>
+      <table><thead><tr><th>ID</th><th class="num">Balance</th><th>Deposit address</th><th>Owner</th></tr></thead><tbody id="custs"></tbody></table>
+      <p class="hint small-note">Owner: a key bound with the operator's and the owner's signatures; it can withdraw its own balance and lock out the operator (<a href="https://github.com/gillardlogan/wharf-stellar/blob/main/docs/ONCHAIN.md" target="_blank" rel="noopener">how it works</a>).</p>
     </article>
 
     <article class="panel console-only" data-need="operate">

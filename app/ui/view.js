@@ -65,10 +65,17 @@ export function renderInvariant(o, code) {
 // ---------- customers ----------
 
 export function renderCustomers(list, code) {
-  if (!list.length) return '<tr class="empty"><td colspan="3">No customers yet. Pick an ID above to create a deposit address.</td></tr>';
+  if (!list.length) return '<tr class="empty"><td colspan="4">No customers yet. Pick an ID above to create a deposit address.</td></tr>';
   return list.map((c) =>
     "<tr><td>" + esc(c.id) + '</td><td class="num">' + esc(amount(c.balance)) + " " + esc(code) +
-    '</td><td class="mono">' + esc(short(c.address, 10)) + " " + copyButton(c.address, "Copy deposit address") + "</td></tr>").join("");
+    '</td><td class="mono">' + esc(short(c.address, 10)) + " " + copyButton(c.address, "Copy deposit address") + "</td><td>" + ownerCell(c) + "</td></tr>").join("");
+}
+
+/** "—" (operator-managed), or the owner key with a lock badge when the owner has locked out the operator. */
+export function ownerCell(c) {
+  if (!c.owner) return '<span class="mute" title="No owner bound: the operator manages this balance">—</span>';
+  return '<span class="mono" title="' + esc(c.owner) + '">' + esc(short(c.owner, 4)) + "</span>" +
+    (c.locked ? ' <span class="pill locked" title="The owner locked this balance: operator payouts, moves and settlements from it are refused">locked</span>' : ' <span class="pill" title="Owner bound; the operator can still pay out">unlocked</span>');
 }
 
 // ---------- deposits (console) ----------

@@ -32,13 +32,17 @@ export async function fund(fetchFn, publicKey) {
 export async function xlmBalance(server, publicKey) {
   try {
     const e = await server.getAccountEntry(publicKey);
-    return BigInt(e.balance().toString());
+    const b = typeof e.balance === "function" ? e.balance() : e.balance; // stellar-sdk 17 returns a plain field
+    return BigInt(b.toString());
   } catch { return null; }
 }
 
-/** Build, (simulate,) sign, send and wait for one operation. */
-export async function sendOp(server, passphrase, kp, op, { memo } = {}) {
-  const account = await server.getAccount(kp.publicKey());
+/**
+ * Build, (simulate,) sign, send and wait for one operation. 'signer' is a
+ * Keypair, or a wallet: { publicKey(): string, signXdr(xdr): Promise<string> }.
+ */
+export async function sendOp(server, passphrase, signer, op, { memo } = {}) {
+  const account = await server.getAccount(signer.publicKey());
   let b = new TransactionBuilder(account, { fee: "1000000", networkPassphrase: passphrase }).addOperation(op).setTimeout(60);
   if (memo) b = b.addMemo(memo);
   let tx = b.build();
@@ -50,7 +54,8 @@ export async function sendOp(server, passphrase, kp, op, { memo } = {}) {
     }
     tx = rpc.assembleTransaction(tx, sim).build();
   }
-  tx.sign(kp);
+  if (typeof signer.signXdr === "function") tx = TransactionBuilder.fromXDR(await signer.signXdr(tx.toXDR()), passphrase);
+  else tx.sign(signer);
   const sent = await server.sendTransaction(tx);
   if (sent.status === "ERROR") throw new Error("the network rejected the transaction");
   const done = await server.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => 1000 });

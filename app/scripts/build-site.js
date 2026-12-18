@@ -24,8 +24,23 @@ await build({
   legalComments: "none",
   logLevel: "warning",
 });
+// The wallet kit is its own bundle, fetched only when a visitor connects a wallet.
+await build({
+  entryPoints: [join(UI, "wallet.js")],
+  outfile: join(OUT, "wallet.js"),
+  bundle: true,
+  minify: true,
+  format: "esm",
+  platform: "browser",
+  target: ["es2022"],
+  inject: [join(UI, "buffer-shim.js")],
+  define: { global: "globalThis" },
+  legalComments: "none",
+  logLevel: "warning",
+});
 for (const f of ["index.html", "style.css"]) copyFileSync(join(UI, f), join(OUT, f));
 // Re-serialise config.json so a typo fails the build instead of the live page.
 writeFileSync(join(OUT, "config.json"), JSON.stringify(JSON.parse(readFileSync(join(UI, "config.json"), "utf8")), null, 2) + "\n");
 writeFileSync(join(OUT, ".nojekyll"), "");
-console.log("built app/site (" + Math.round(readFileSync(join(OUT, "app.js")).length / 1024) + " KB app.js)");
+const kb = (f) => Math.round(readFileSync(join(OUT, f)).length / 1024);
+console.log("built app/site (" + kb("app.js") + " KB app.js, " + kb("wallet.js") + " KB wallet.js)");

@@ -78,3 +78,7 @@ input.amt{width:6.5rem;flex:none}
 .outcome.good{border:1px solid #1f4d2a;background:#0f2416}.outcome.good b{color:var(--ok)}
 .outcome.badc{border:1px solid #5b2522;background:#26100f}.outcome.badc b{color:var(--bad)}
 .keeper{font-size:.84rem;color:#c3cfdb;margin:.3rem 0 0;padding:.45rem .7rem;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.proof{width:100%;margin:.6rem 0}.proof td.ok{color:var(--ok);white-space:nowrap}.proof td.bad{color:var(--bad)}
+.journal{font-size:.88rem;color:#c3cfdb;margin:.4rem 0 0}
+.pill.locked{color:var(--warn);border-color:#5a4613}
+#settleOut .mono{font-family:var(--mono);font-size:.8em}

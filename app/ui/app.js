@@ -5,6 +5,7 @@ import { toStroops } from "../src/amount.js";
 import * as V from "./view.js";
 import { detectSource } from "./sources.js";
 import { initTry } from "./try.js";
+import { initPanels } from "./panels.js";
 
 const $ = (id) => document.getElementById(id);
 const REFRESH_MS = 15000;
@@ -166,7 +167,7 @@ async function boot() {
       renderControls(); renderAddress(); refresh();
     }
   });
-  $("wharfSel").onchange = () => { ui.wharf = $("wharfSel").value; renderAddress(); setModeBanner(); refresh(); if (ui.tryPanel) ui.tryPanel.onWharfChange(); };
+  $("wharfSel").onchange = () => { ui.wharf = $("wharfSel").value; renderAddress(); setModeBanner(); refresh(); if (ui.tryPanel) ui.tryPanel.onWharfChange(); if (ui.panels) ui.panels.onWharfChange(); };
   $("cid").oninput = renderAddress;
   $("insp").oninput = renderInspector;
 
@@ -184,6 +185,7 @@ async function boot() {
   if (ui.source.mode === "live") {
     $("evidence").innerHTML = V.renderEvidence(ui.info.evidence, ui.info.explorer);
     if (ui.info.config.memoDemo) ui.tryPanel = initTry({ info: ui.info, config: ui.info.config, getWharf: () => ui.wharf, refresh, getState: () => ui.state });
+    if (ui.tryPanel && ui.info.config.wasmHash) ui.panels = initPanels({ info: ui.info, config: ui.info.config, getWharf: () => ui.wharf, shared: ui.tryPanel.shared });
   }
   else wireConsole();
   renderControls();

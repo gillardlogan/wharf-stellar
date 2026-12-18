@@ -89,11 +89,11 @@ export function initTry({ info, config, getWharf, refresh, getState }) {
     const st = getState && getState();
     const c = st ? P.lastCredit(st.events) : null;
     const parts = [];
-    if (keeper && keeper.status === "in_progress") parts.push('Keeper: <a href="' + V.esc(keeper.url) + '" target="_blank" rel="noopener">running</a>, checking for deposits every minute');
-    else if (keeper) parts.push('Keeper: last run <a href="' + V.esc(keeper.url) + '" target="_blank" rel="noopener">' + P.ago(keeper.at) + " ago</a>");
-    else parts.push("Keeper: a GitHub Actions job that checks for deposits every minute");
+    if (keeper && keeper.status === "in_progress") parts.push('Keeper (W-address payments only): <a href="' + V.esc(keeper.url) + '" target="_blank" rel="noopener">running now</a>');
+    else if (keeper) parts.push('Keeper (W-address payments only): ' + V.esc(config.keeper.every || "scheduled") + ', last run <a href="' + V.esc(keeper.url) + '" target="_blank" rel="noopener">' + P.ago(keeper.at) + " ago</a>");
+    else parts.push("Keeper (W-address payments only): " + V.esc(config.keeper.every || "scheduled"));
     if (c) parts.push("last credit " + (c.at ? P.ago(c.at) + " ago" : "in ledger " + V.esc(c.ledger)) + ": " + V.esc(V.describeEvent(c, info.tokens).text) + " " + tx(c.txHash));
-    $("keeperLine").innerHTML = parts.join(" · ") + '. <span class="mute">If a credit is slow, <b>Pay via deposit()</b> is instant.</span>';
+    $("keeperLine").innerHTML = parts.join(" · ") + '. <span class="mute"><b>Pay via deposit()</b> never waits for it.</span>';
   }
 
   /** After a W-address payment: decode the event, then wait for the keeper's credit. */
@@ -103,15 +103,15 @@ export function initTry({ info, config, getWharf, refresh, getState }) {
     log.set(f, "done", "Transfer event decoded: <code>to</code> = Wharf contract " + V.esc(V.short(t.to, 4)) +
       ", <code>to_muxed_id</code> = <b>" + V.esc(t.toMuxedId) + "</b>, amount " + V.esc(V.amount(t.amount)) + " XLM. The network itself recorded which customer paid.");
     const known = info.wharfs.find((x) => x.id === wharfId).customers.includes(String(t.toMuxedId));
-    const k = log.add("wait", "Waiting for the keeper to credit customer " + V.esc(customer) + ". The keeper, a GitHub Actions job running Wharf's watcher, checks every minute, so this usually takes one to two minutes. You can leave this tab open." + (await keeperLine()));
+    const k = log.add("wait", "Waiting for the keeper to credit customer " + V.esc(customer) + ". The keeper (Wharf's watcher) runs " + V.esc(config.keeper.every || "on a schedule") + ", so this can take a while. The money is already in the contract, attributed by the transfer event. You can leave this tab open, or use <b>Pay via deposit()</b> next time to be credited at once." + (await keeperLine()));
     const base = log;
     const waitStart = Date.now();
     const ok = await P.waitForRef(view, wharfId, t.ref, {
       everyMs: 10000,
-      onTick: (ms) => base.set(k, "wait", "Waiting for the keeper to credit customer " + V.esc(customer) + " · " + V.esc(V.elapsed(ms)) + " so far. The keeper checks every minute; if it is between runs, the next one picks this up."),
+      onTick: (ms) => base.set(k, "wait", "Waiting for the keeper to credit customer " + V.esc(customer) + " · " + V.esc(V.elapsed(ms)) + " so far. If the keeper is between runs, the next one picks this up."),
     });
     if (!known) return;
-    if (!ok) { log.set(k, "bad", "Not credited yet after 45 minutes, so the keeper may be stopped. The money is safe in the contract, attributed to customer " + V.esc(customer) + " by its transfer event, and is credited when the keeper runs again."); return; }
+    if (!ok) { log.set(k, "bad", "Not credited yet after 45 minutes; the keeper hasn't run since. The money is safe in the contract, attributed to customer " + V.esc(customer) + " by its transfer event, and is credited when the keeper runs again."); return; }
     const st = await P.findSettlement(server, wharfId, sent.ledger, t.ref).catch(() => null);
     const after = await view(wharfId, "balance", [sv.u64(customer), sv.addr(xlm.id)]).catch(() => null);
     log.set(k, "done", "Credited by the keeper" + (st ? " in " + tx(st.txHash) : "") + " (" + V.esc(V.elapsed(Date.now() - waitStart)) + " after the event was read): customer " + V.esc(customer) + " " +
@@ -200,17 +200,65 @@ export function initTry({ info, config, getWharf, refresh, getState }) {
     }
   }
 
+  // ---------- pay from the visitor's own wallet (Stellar Wallets Kit) ----------
+
+  let kit = null;
+  const loadKit = async () => (kit = kit || (await import(new URL("./wallet.js", import.meta.url).href)));
+
+  async function payFromWallet() {
+    if (busy) return;
+    const a = amountStroops();
+    if (!a) { $("payHint").textContent = "Enter an amount between 0.0000001 and 100 XLM."; return; }
+    $("payHint").textContent = "";
+    const customer = $("payC").value, wharfId = getWharf();
+    const log = stepLog($("payLog"));
+    log.clear();
+    busy = true; setBusy(true);
+    try {
+      const c = log.add("wait", "Opening the wallet picker (Varial, formerly Freighter; xBull; Albedo; LOBSTR; Hana; Rabet)…");
+      const K = await loadKit();
+      const who = await K.connect();
+      if (who.passphrase && who.passphrase !== config.passphrase) throw new Error(who.wallet + " is on another network. Switch it to Testnet and try again");
+      log.set(c, "done", "Connected " + V.esc(who.wallet) + ": <code>" + V.esc(V.short(who.address, 5)) + "</code>" + (who.passphrase ? " on Testnet." : ". The wallet didn't report its network; it must be on Testnet."));
+      if ((await P.xlmBalance(server, who.address)) === null) {
+        const f = log.add("wait", "This account doesn't exist on testnet yet; asking friendbot for free test XLM…");
+        await P.fund(fetch, who.address);
+        log.set(f, "done", "Funded by friendbot (testnet XLM has no value).");
+      }
+      const beforeBal = await view(wharfId, "balance", [sv.u64(customer), sv.addr(xlm.id)]);
+      const w = depositAddress(wharfId, customer);
+      const s = log.add("wait", "Approve the payment in " + V.esc(who.wallet) + ": " + V.esc(a.text) + " XLM to customer " + V.esc(customer) + "'s W address <code>" + V.esc(V.short(w, 6)) + "</code>…");
+      const signer = { publicKey: () => who.address, signXdr: (x) => K.sign(x, who.address, config.passphrase) };
+      const sent = await P.sendOp(server, config.passphrase, signer, P.transferOp(xlm.id, who.address, w, a.s));
+      log.set(s, "done", "Signed in " + V.esc(who.wallet) + " and confirmed in ledger " + V.esc(sent.ledger) + ": " + tx(sent.hash) + ". No memo.");
+      busy = false; setBusy(false);
+      await followW(log, wharfId, customer, sent, beforeBal);
+    } catch (e) {
+      const msg = String((e && (e.message || e.error?.message)) || e);
+      log.add("bad", "Stopped: " + V.esc(msg) + ". Nothing was sent. The throwaway-wallet buttons above still work without any wallet.");
+    } finally {
+      busy = false; setBusy(false);
+    }
+  }
+
   function setBusy(b) {
-    for (const id of ["payW", "payD", "vsRun"]) $(id).disabled = b;
+    for (const id of ["payW", "payD", "payWallet", "vsRun", "proveBtn", "settleBtn"]) if ($(id)) $(id).disabled = b;
   }
 
   $("payW").onclick = () => pay("w");
   $("payD").onclick = () => pay("d");
+  if ($("payWallet")) $("payWallet").onclick = payFromWallet;
   $("vsRun").onclick = vsRun;
   $("vsAcct").textContent = V.short(config.memoDemo.account, 5);
   fillCustomers();
   renderWallet();
   renderKeeper();
   setInterval(() => document.visibilityState === "visible" && renderKeeper(), 60000);
-  return { onWharfChange: fillCustomers, onState: renderKeeper };
+  // Shared with the on-chain panels (ui/panels.js): one wallet, one busy flag.
+  const shared = {
+    server, view, tx, stepLog, ensureWallet, renderWallet,
+    lock() { if (busy) return false; busy = true; setBusy(true); return true; },
+    unlock() { busy = false; setBusy(false); },
+  };
+  return { onWharfChange: fillCustomers, onState: renderKeeper, shared };
 }

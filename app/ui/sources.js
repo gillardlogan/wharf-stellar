@@ -18,7 +18,16 @@ export function liveSource(config) {
   async function balances(wharfId, ids, token) {
     return Promise.all(ids.map(async (id) => ({
       id: String(id), address: depositAddress(wharfId, id), balance: String(await view(wharfId, "balance", [sv.u64(id), sv.addr(token)])),
+      ...(await ownership(wharfId, id)),
     })));
+  }
+
+  /** Owner key and lock, from the contract (older wasm without these views: none). */
+  async function ownership(wharfId, id) {
+    try {
+      const [owner, locked] = await Promise.all([view(wharfId, "owner", [sv.u64(id)]), view(wharfId, "locked", [sv.u64(id)])]);
+      return { owner: owner ? String(owner) : null, locked: !!locked };
+    } catch { return { owner: null, locked: false }; }
   }
 
   /** Best effort: the contract's own events still inside the RPC retention window. */
