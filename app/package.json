@@ -19,7 +19,8 @@
     "upgrade": "node scripts/upgrade.js",
     "keeper": "node scripts/keeper.js",
     "test:e2e": "node --test test/e2e/*.test.mjs",
-    "onchain-demo": "node scripts/onchain-demo.js"
+    "onchain-demo": "node scripts/onchain-demo.js",
+    "verify-journal": "node scripts/verify-journal.js"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
