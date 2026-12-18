@@ -17,7 +17,8 @@ One contract, a million deposit addresses, no memos: every customer gets their o
 - 72-second narrated video (local TTS + burned-in captions): https://github.com/gillardlogan/wharf-stellar/blob/main/docs/wharf-demo.mp4 ([timestamped transcript](https://github.com/gillardlogan/wharf-stellar/blob/main/docs/VIDEO_TRANSCRIPT.md))
 - Testnet evidence: https://github.com/gillardlogan/wharf-stellar/blob/main/docs/TESTNET_EVIDENCE.md
 - On-chain features (settle, proof of reserves, owners): https://github.com/gillardlogan/wharf-stellar/blob/main/docs/ONCHAIN.md
-- Integrate in 10 lines: https://github.com/gillardlogan/wharf-stellar/blob/main/docs/INTEGRATION.md
+- Integrate in 10 lines: https://github.com/gillardlogan/wharf-stellar/blob/main/docs/INTEGRATION.md · [`@wharf/core` SDK](https://github.com/gillardlogan/wharf-stellar/tree/main/packages/core)
+- Reproducible wasm release & build provenance attestation (`v0.3.0`): https://github.com/gillardlogan/wharf-stellar/releases/tag/v0.3.0
 
 ## The problem
 
@@ -67,7 +68,7 @@ A Soroban contract can't read events, so for plain-wallet payments an off-chain 
   - Inspect customer `2001`'s co-signed owner key and `locked` status, run the one-click **Memo vs W address** comparison, or run `npm start` locally for the full operator console.
 - **Keeper**: an about-hourly scheduled GitHub Actions job (`keeper.yml`, which may start late; gaps occasionally reach ~2 hours) runs the watcher and credits W-address deposits using a testnet-only attester key stored as an Actions secret. The live page pays through `deposit()` by default, which needs no keeper.
 - **Two tokens**: XLM and TESTUSD, a self-issued testnet asset wrapped as a Stellar Asset Contract (a stand-in for a stablecoin, with no value). Each token has its own daily limit, and one customer address receives both.
-- **Tests and CI**: 37 Rust tests (unit tests, tests of the on-chain features, and a randomised invariant test checking `held >= owed`) and 54 offline JavaScript tests, plus a browser smoke test of the built site against a stubbed RPC. GitHub Actions runs them, checks the committed site bundle and runs a secret scan.
+- **Tests and CI**: 37 Rust tests (unit tests, tests of the on-chain features, and a randomised invariant test checking `held >= owed`) and 54 offline JavaScript tests + 4 `@wharf/core` SDK tests (with `npm pack --dry-run`), plus a browser smoke test of the built site against a stubbed RPC. GitHub Actions runs them, checks the committed site bundle and runs a secret scan.
 
 ## Tech stack
 

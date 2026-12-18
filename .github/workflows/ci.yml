@@ -42,7 +42,7 @@ jobs:
         run: |
           npx playwright-core install --with-deps --only-shell chromium
           npm run test:e2e
-      - name: @wharf/core tests and npm pack dry-run
+      - name: "@wharf/core tests and npm pack dry-run"
         working-directory: packages/core
         run: |
           ln -sfn ../../app/node_modules node_modules
