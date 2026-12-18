@@ -63,6 +63,39 @@ fn g(env: &Env) -> MuxedAddress {
     Address::generate(env).into()
 }
 
+/// Not a Wharf: its deposit() takes nothing, so a settlement into it must fail.
+#[contract]
+pub struct NoopWharf;
+
+#[contractimpl]
+impl NoopWharf {
+    pub fn deposit(
+        _env: Env,
+        _from: Address,
+        _customer: u64,
+        _token: Address,
+        amount: i128,
+    ) -> i128 {
+        amount
+    }
+}
+
+/// Not a Wharf: pulls the settled amount, then sends 1 unit straight back, so
+/// the source would be debited more than it actually paid.
+#[contract]
+pub struct SkimBackWharf;
+
+#[contractimpl]
+impl SkimBackWharf {
+    pub fn deposit(env: Env, from: Address, _customer: u64, token: Address, amount: i128) -> i128 {
+        let me = env.current_contract_address();
+        let t = token::Client::new(&env, &token);
+        t.transfer(&from, &me, &amount);
+        t.transfer(&me, &from, &1);
+        amount
+    }
+}
+
 #[test]
 fn binding_needs_operator_and_owner_and_happens_once() {
     let s = setup();
@@ -250,6 +283,8 @@ fn settle_credits_customers_of_other_wharfs_atomically() {
     fund(&s, 2, 400);
     let (w2, id2, op2, _) = wharf(&s.env);
     let (w3, id3, op3, _) = wharf(&s.env);
+    w2.set_daily_limit(&t, &1_000);
+    w3.set_daily_limit(&t, &1_000);
     let legs = vec![
         &s.env,
         SettleLeg {
@@ -329,7 +364,8 @@ fn settle_rejects_bad_input_and_counts_toward_the_limit() {
     let s = setup();
     let t = s.token.address.clone();
     fund(&s, 1, 5_000);
-    let (_w2, id2, _, _) = wharf(&s.env);
+    let (w2, id2, _, _) = wharf(&s.env);
+    w2.set_daily_limit(&t, &1_000);
     let empty: Vec<SettleLeg> = Vec::new(&s.env);
     assert_eq!(s.w.try_settle(&t, &empty), Err(Ok(ce(Error::BadBatch))));
     let mut many = Vec::new(&s.env);
@@ -408,6 +444,7 @@ fn settle_needs_only_the_operator_signature() {
     let t = s.token.address.clone();
     fund(&s, 1, 100);
     let (w2, id2, _, _) = wharf(&s.env);
+    w2.set_daily_limit(&t, &1_000);
     let legs = vec![
         &s.env,
         SettleLeg {
@@ -437,6 +474,7 @@ fn owner_moves_balance_to_another_wharf() {
     let t = s.token.address.clone();
     fund(&s, 7, 300);
     let (w2, id2, _, _) = wharf(&s.env);
+    w2.set_daily_limit(&t, &1_000);
     s.w.bind_owner(&7, &Address::generate(&s.env));
     s.w.set_locked(&7, &true);
     assert_eq!(s.w.withdraw_to_wharf(&7, &t, &id2, &4242, &120), 180);
@@ -551,7 +589,7 @@ fn proof_of_reserves_fails_when_insolvent() {
 }
 
 #[test]
-fn trustless_deposit_of_an_unknown_token_is_not_tracked() {
+fn trustless_deposit_of_a_token_not_in_the_registry_is_rejected() {
     let s = setup();
     let junk = s
         .env
@@ -559,7 +597,136 @@ fn trustless_deposit_of_an_unknown_token_is_not_tracked() {
         .address();
     let payer = Address::generate(&s.env);
     StellarAssetClient::new(&s.env, &junk).mint(&payer, &5);
-    s.w.deposit(&payer, &1, &junk, &5);
+    assert_eq!(
+        s.w.try_deposit(&payer, &1, &junk, &5),
+        Err(Ok(ce(Error::TokenNotEnabled)))
+    );
+    // Nothing moved, nothing is owed, and the registry is unchanged.
+    assert_eq!(TokenClient::new(&s.env, &junk).balance(&payer), 5);
+    assert_eq!(TokenClient::new(&s.env, &junk).balance(&s.id), 0);
+    assert_eq!((s.w.balance(&1, &junk), s.w.owed(&junk)), (0, 0));
     assert_eq!(s.w.tokens(), vec![&s.env, s.token.address.clone()]);
+
+    // The admin can register a token for deposits only (limit 0 keeps
+    // payouts off); from then on its balances are in the proof.
+    s.w.set_daily_limit(&junk, &0);
+    assert_eq!(s.w.deposit(&payer, &1, &junk, &5), 5);
+    let p = s.w.prove_reserves();
+    assert_eq!(
+        p.reserves.get(1).unwrap(),
+        Reserve {
+            token: junk.clone(),
+            held: 5,
+            owed: 5,
+            surplus: 0
+        }
+    );
+    assert_eq!(
+        s.w.try_payout(&1, &junk, &g(&s.env), &1),
+        Err(Ok(ce(Error::TokenNotEnabled)))
+    );
     let _ = &s.admin;
+}
+
+#[test]
+fn every_owed_token_is_in_the_proof_and_the_registry_is_capped() {
+    let s = setup();
+    let mut toks = std::vec![s.token.address.clone()];
+    for _ in 1..MAX_TOKENS {
+        let t = s
+            .env
+            .register_stellar_asset_contract_v2(Address::generate(&s.env))
+            .address();
+        s.w.set_daily_limit(&t, &100);
+        toks.push(t);
+    }
+    let extra = s
+        .env
+        .register_stellar_asset_contract_v2(Address::generate(&s.env))
+        .address();
+    assert_eq!(
+        s.w.try_set_daily_limit(&extra, &100),
+        Err(Ok(ce(Error::TooManyTokens)))
+    );
+    // Deposit into every registered token; the proof lists all ten, each backed.
+    for (i, t) in toks.iter().enumerate() {
+        let payer = Address::generate(&s.env);
+        StellarAssetClient::new(&s.env, t).mint(&payer, &(10 + i as i128));
+        s.w.deposit(&payer, &(i as u64), t, &(10 + i as i128));
+    }
+    let p = s.w.prove_reserves();
+    assert_eq!(p.reserves.len(), MAX_TOKENS);
+    for (i, r) in p.reserves.iter().enumerate() {
+        assert_eq!(r.token, toks[i]);
+        assert_eq!(
+            (r.held, r.owed, r.surplus),
+            (10 + i as i128, 10 + i as i128, 0)
+        );
+    }
+    let payer = Address::generate(&s.env);
+    StellarAssetClient::new(&s.env, &extra).mint(&payer, &1);
+    assert_eq!(
+        s.w.try_deposit(&payer, &1, &extra, &1),
+        Err(Ok(ce(Error::TokenNotEnabled)))
+    );
+}
+
+#[test]
+fn settle_into_a_wharf_that_has_not_enabled_the_token_reverts() {
+    let s = setup();
+    let t = s.token.address.clone();
+    fund(&s, 1, 100);
+    let (w2, id2, _, _) = wharf(&s.env);
+    let legs = vec![
+        &s.env,
+        SettleLeg {
+            customer: 1,
+            wharf: id2.clone(),
+            to_customer: 9,
+            amount: 40,
+        },
+    ];
+    assert_eq!(
+        s.w.try_settle(&t, &legs),
+        Err(Ok(ce(Error::TokenNotEnabled)))
+    );
+    assert_eq!((s.w.balance(&1, &t), s.w.owed(&t)), (100, 100));
+    assert_eq!(s.token.balance(&s.id), 100);
+    assert_eq!(s.w.spent_today(&t), 0);
+    w2.set_daily_limit(&t, &1_000);
+    assert_eq!(s.w.settle(&t, &legs), 40);
+}
+
+#[test]
+fn settle_and_withdraw_to_wharf_check_the_tokens_really_left() {
+    let s = setup();
+    let t = s.token.address.clone();
+    fund(&s, 1, 100);
+    fund(&s, 7, 100);
+    s.w.bind_owner(&7, &Address::generate(&s.env));
+    let noop = s.env.register(NoopWharf, ());
+    let skim = s.env.register(SkimBackWharf, ());
+    for dest in [&noop, &skim] {
+        let legs = vec![
+            &s.env,
+            SettleLeg {
+                customer: 1,
+                wharf: dest.clone(),
+                to_customer: 9,
+                amount: 40,
+            },
+        ];
+        assert_eq!(s.w.try_settle(&t, &legs), Err(Ok(ce(Error::NotSettled))));
+        assert_eq!(
+            s.w.try_withdraw_to_wharf(&7, &t, dest, &9, &40),
+            Err(Ok(ce(Error::NotSettled)))
+        );
+    }
+    // Everything reverted: balances, owed, held, the day's spend, the journal.
+    assert_eq!((s.w.balance(&1, &t), s.w.balance(&7, &t)), (100, 100));
+    assert_eq!((s.w.owed(&t), s.token.balance(&s.id)), (200, 200));
+    assert_eq!(s.w.spent_today(&t), 0);
+    assert_eq!(s.w.journal().0, 2);
+    assert_eq!(s.token.balance(&skim), 0);
+    s.w.prove_reserves();
 }
