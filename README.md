@@ -77,14 +77,14 @@ Where Wharf is strongest: a business-wide customer ledger across tokens with tre
 
 ## Screenshots
 
-All four are the live site on testnet, taken on 15 Dec 2026 with real payments (no mock data).
+All screenshots are the live site against Stellar testnet (no mock data; wallet signing itself is tested in CI with a Playwright mock wallet and the real Stellar Wallets Kit picker modal, since headless Chromium has no wallet extension installed).
 
 | | |
 |---|---|
-| ![Treasury cards read from the contract, books check, and the pay-as-a-customer panel](docs/img/overview.png) | ![A browser wallet pays customer 1001's W address; the keeper credits it about a minute later](docs/img/try-pay.png) |
-| **Overview:** held, owed, unattributed and today's payouts, read from contract views. | **Pay as a customer:** payment, decoded `to_muxed_id`, keeper credit, each with its transaction. |
-| ![Memo forgotten on the left stays unattributed; the W-address payment on the right is credited](docs/img/memo-vs-w.png) | ![Deposit-address generator and address inspector decoding a W address into contract and customer ID](docs/img/addresses.png) |
-| **Memo vs W address:** the same customer pays twice; only the W payment finds its owner. | **Addresses:** any customer ID gives a W address, computed in the browser; the inspector decodes it back. |
+| ![All-3-Wharfs browser journal verifier and completed two-business sandbox](docs/img/reserves-and-sandbox.png) | ![Pay via deposit() default button and Stellar Wallets Kit Connect Wallet modal](docs/img/wallet-pay.png) |
+| **Proof of reserves & 2-business sandbox:** all 3 Wharfs simulated + SHA-256 journals recomputed in-browser; two fresh Wharfs deployed, settled atomically and proved solvent in 44 s with zero keeper. | **Pay from your wallet:** `deposit()` is the default instant button; **Pay from your wallet** opens Stellar Wallets Kit (Varial/Freighter, xBull, Albedo, LOBSTR, Hana). |
+| ![Merchant customers table showing customer 2001 bound owner and locked badge](docs/img/customers-owner-lock.png) | ![Memo forgotten on the left stays unattributed; the W-address payment on the right is credited](docs/img/memo-vs-w.png) |
+| **Customer self-custody:** customer 2001 shows its co-signed owner key and `locked` status, blocking operator outflows. | **Memo vs W address:** the same customer pays twice; only the W payment finds its owner. |
 
 ## How it works
 
