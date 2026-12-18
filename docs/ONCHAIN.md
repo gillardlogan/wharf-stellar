@@ -1,6 +1,6 @@
 # Wharf on-chain features: settle, proof of reserves, self-custody on demand
 
-Branch `feat/onchain`, wasm `33b15a49…db26`. Evidence: [TESTNET_EVIDENCE.md](TESTNET_EVIDENCE.md), last section.
+Branch `fix/wasm-b1-b4`, wasm `744cfca4…abd0` (was `33b15a49…db26`; adds the B1 and B4 fixes below). Evidence: [TESTNET_EVIDENCE.md](TESTNET_EVIDENCE.md), last section.
 
 ## 1. Atomic cross-Wharf settlement: `settle(token, legs)`
 
