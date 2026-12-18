@@ -14,7 +14,7 @@
     <span class="logo" aria-hidden="true">⚓</span>
     <div>
       <h1>Wharf</h1>
-      <p>One Soroban contract, a deposit address for every customer.</p>
+      <p>One Soroban contract · unlimited customer deposit addresses</p>
     </div>
   </div>
   <div class="controls">
@@ -27,21 +27,111 @@
 <div class="banner" id="banner" hidden></div>
 
 <main>
-  <section class="intro" id="intro">
-    <h2>Every customer gets their own address. The money lands in one contract.</h2>
-    <p>Protocol 30 added <b>muxed contract addresses</b>: a contract ID plus a 64-bit customer ID, written <code>W…</code>.
-      A normal token transfer to a W address lands in the Wharf contract, and the network records the customer ID in the transfer event.
-      Wharf turns that into an on-chain customer ledger with guard rails: credits must be backed by tokens the contract really holds, each deposit can be credited only once, and payouts are capped per day.</p>
+  <section class="hero" id="intro">
+    <div class="hero-copy">
+      <a class="eyebrow-pill" href="https://github.com/gillardlogan/wharf-stellar/releases/tag/v0.3.0" target="_blank" rel="noopener">
+        <span class="dot" aria-hidden="true"></span>
+        Live on Stellar Testnet · Sigstore-attested wasm <code>744cfca4</code> · 3/3 journals verified
+      </a>
+      <h2>One contract.<br>Unlimited customer deposit addresses.</h2>
+      <p class="lead">For exchanges, custodians, and anchors on Stellar. Every customer gets a deterministic Protocol 30 <code>W…</code> address on one shared Soroban contract — backed by on-chain solvency proofs and atomic cross-business settlement.</p>
+      <div class="hero-actions">
+        <a class="btn-link primary" href="#settle">Run 2 businesses in 40 s →</a>
+        <a class="btn-link secondary" href="#try">Pay a customer now</a>
+        <a class="btn-link subtle" href="#reserves">Verify 3/3 reserves</a>
+      </div>
+      <div class="contrast" aria-label="Comparison with alternatives">
+        <div class="c-item">
+          <span class="c-label">Pooled + memos</span>
+          <span class="c-desc">C-accounts can't carry memos; forgotten memos strand funds.</span>
+        </div>
+        <div class="c-item">
+          <span class="c-label">100k contracts</span>
+          <span class="c-desc">Locks ~150,000 XLM in base reserves + 100k upgrades.</span>
+        </div>
+        <div class="c-item win">
+          <span class="c-label">Wharf (CAP-84)</span>
+          <span class="c-desc">1 contract · 0 XLM per user · atomic <code>settle()</code> &amp; <code>prove_reserves()</code>.</span>
+        </div>
+      </div>
+    </div>
+
+    <aside class="hero-visual" aria-label="W-address anatomy and settlement flow">
+      <div class="hv-head">
+        <span class="hv-eyebrow">PROTOCOL 30 MUXED ADDRESS · LIVE ON TESTNET</span>
+        <span class="hv-badge">ZERO MEMO</span>
+      </div>
+      <div class="hv-addr" aria-label="Example Merchant Customer 1001 W-address">
+        <span class="seg-c">WA7ITZC7 MRUPDNAF SM6VIMVU E54KMSW5 JNZFLI3Z V4M5APWY NZ3EU</span> <span class="seg-id">AAAA AAAA AAD5 FVAY</span>
+      </div>
+      <div class="hv-legend">
+        <span><i class="sw sw-c"></i>Merchant Wharf contract (1 contract for all users)</span>
+        <span><i class="sw sw-id"></i>Customer #1001 folded into the address</span>
+      </div>
+
+      <div class="hv-flow">
+        <div class="hv-step">
+          <span class="hv-num">1</span>
+          <div>
+            <b><code>deposit()</code> or plain <code>W…</code> transfer</b>
+            <span>Credits customer on-chain in 1 ledger; enforces <code>held ≥ owed</code>.</span>
+          </div>
+        </div>
+        <div class="hv-step">
+          <span class="hv-num">2</span>
+          <div>
+            <b>Atomic <code>settle()</code> across businesses</b>
+            <span>Pays another Wharf's customer in one tx — no off-chain reconciliation.</span>
+          </div>
+        </div>
+        <div class="hv-step">
+          <span class="hv-num">3</span>
+          <div>
+            <b><code>prove_reserves()</code> + SHA-256 journal</b>
+            <span>Permissionless solvency proof replayed independently in your browser.</span>
+          </div>
+        </div>
+      </div>
+    </aside>
   </section>
 
-  <section class="cards" id="cards" aria-live="polite"></section>
-  <p class="invariant" id="invariant"></p>
+  <section class="kpi-wrap">
+    <div class="section-tag">LIVE ON-CHAIN TREASURY · DIRECT RPC READ</div>
+    <section class="cards" id="cards" aria-live="polite"></section>
+    <p class="invariant" id="invariant"></p>
+  </section>
+
+  <section class="grid flagship">
+    <article class="panel live-only featured-sandbox" id="settle">
+      <div class="section-tag">INTERACTIVE SANDBOX · ZERO KEEPER</div>
+      <h3>Run two businesses in your browser</h3>
+      <p class="hint">No keeper, no pre-deployed demo contracts, nothing to install. Your throwaway testnet key deploys <b>two fresh Wharfs</b> (Business A and Business B) from the on-chain wasm, runs <code>deposit()</code> into Business A, settles atomically to customers at Business B via <code>settle()</code>, and runs <code>prove_reserves()</code> on both.</p>
+      <div class="row wrap"><button type="button" id="settleBtn">Run two businesses now</button><span class="hint">8 real testnet txs · ~40 s · Stellar Expert link per step</span></div>
+      <ol class="steps" id="settleLog" aria-live="polite"></ol>
+      <div id="settleOut"></div>
+    </article>
+
+    <article class="panel live-only featured-proof" id="reserves">
+      <div class="section-tag">CRYPTOGRAPHIC AUDIT · ALL 3 WHARFS</div>
+      <h3>Proof of reserves &amp; browser journal verifier</h3>
+      <p class="hint"><code>prove_reserves()</code> needs no key and no role. Below, your browser simulates <code>prove_reserves()</code> on all three Wharfs (Merchant, Partner, Harbour) and independently recomputes each SHA-256 balance journal head from the committed event snapshot plus live RPC events.</p>
+      <div id="allReservesView" aria-live="polite"><p class="hint">Simulating prove_reserves() and replaying journals for all 3 Wharfs…</p></div>
+      <div class="row wrap">
+        <button type="button" id="proveBtn">Prove reserves on-chain</button>
+        <button type="button" class="ghost" id="verifyAllBtn">Re-verify all 3 in browser</button>
+        <span class="hint">or run <code>npm run verify-journal</code> locally</span>
+      </div>
+      <div id="proofView" aria-live="polite"><p class="hint">Reading the last proof…</p></div>
+      <ol class="steps" id="proveLog" aria-live="polite"></ol>
+    </article>
+  </section>
 
   <section class="panel live-only try" id="try">
+    <div class="section-tag">INSTANT TESTNET PAYMENT</div>
     <div class="try-head">
       <div>
         <h3>Try it: pay as a customer</h3>
-        <p class="hint">Real testnet transactions from a throwaway wallet made in your browser and funded by friendbot. Testnet XLM has no value; nothing to install.</p>
+        <p class="hint">Real testnet transactions from a throwaway wallet made in your browser and funded by Friendbot — or connect your own Stellar wallet. Testnet XLM has no value.</p>
       </div>
       <div class="wallet" id="wallet"></div>
     </div>
@@ -57,7 +147,59 @@
     <ol class="steps" id="payLog" aria-live="polite"></ol>
   </section>
 
+  <section class="grid">
+    <article class="panel">
+      <div class="section-tag">CUSTOMER LEDGER &amp; SELF-CUSTODY</div>
+      <h3>Customers</h3>
+      <table><thead><tr><th>ID</th><th class="num">Balance</th><th>Deposit address</th><th>Owner</th></tr></thead><tbody id="custs"></tbody></table>
+      <p class="hint small-note">Owner: a key bound with the operator's and the owner's signatures; it can withdraw its own balance and lock out the operator (<a href="https://github.com/gillardlogan/wharf-stellar/blob/main/docs/ONCHAIN.md" target="_blank" rel="noopener">how it works</a>).</p>
+    </article>
+
+    <article class="panel console-only" data-need="operate">
+      <h3>Pay out</h3>
+      <p class="hint">Send to a G account, an exchange user (M…), a contract (C…) or another business's customer (W…). The contract enforces the daily limit.</p>
+      <div class="row"><input id="poC" placeholder="Customer ID" inputmode="numeric"><input id="poAmt" placeholder="Amount" inputmode="decimal"></div>
+      <div class="row"><input id="poTo" placeholder="Destination address" spellcheck="false"><button type="button" id="poBtn">Pay</button></div>
+      <label class="field">Batch: one atomic transaction, up to 25 lines of <code>customer,destination,amount</code>
+        <textarea id="batch" rows="3" spellcheck="false"></textarea></label>
+      <button type="button" id="batchBtn">Send batch</button>
+      <h4>Move between customers</h4>
+      <div class="row"><input id="mvFrom" placeholder="From ID" inputmode="numeric"><input id="mvTo" placeholder="To ID" inputmode="numeric"><input id="mvAmt" placeholder="Amount" inputmode="decimal"><button type="button" class="ghost" id="mvBtn">Move</button></div>
+    </article>
+
+    <article class="panel live-only">
+      <div class="section-tag">ON-CHAIN RECEIPTS</div>
+      <h3>Verified on testnet</h3>
+      <p class="hint">Real transactions from the reference deployment. Each opens on stellar.expert, which keeps full history.</p>
+      <ul class="evidence" id="evidence"></ul>
+    </article>
+  </section>
+
+  <section class="grid">
+    <article class="panel">
+      <div class="section-tag">DETERMINISTIC ADDRESSES</div>
+      <h3>Get a deposit address</h3>
+      <p class="hint">Type any customer ID. The address is computed in your browser: same contract, different ID.</p>
+      <label class="field">Customer ID <input id="cid" inputmode="numeric" autocomplete="off" value="1001"></label>
+      <div class="addr-box"><code id="waddr">…</code><span id="waddrCopy"></span></div>
+      <p class="hint" id="waddrParts"></p>
+      <p class="lookup" id="lookup"></p>
+      <div class="console-only" data-need="demoDeposit">
+        <label class="field">Simulate a customer payment <span class="row"><input id="depAmt" value="5" inputmode="decimal"><button type="button" id="depBtn">Send to this address</button></span></label>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="section-tag">STRKEY DECODER</div>
+      <h3>Address inspector</h3>
+      <p class="hint">Paste any Stellar address. Wallets and exchanges need to accept W addresses now.</p>
+      <input id="insp" placeholder="G…, M…, C… or W… address" autocomplete="off" spellcheck="false">
+      <div id="inspOut" class="insp"></div>
+    </article>
+  </section>
+
   <section class="panel live-only" id="vs">
+    <div class="section-tag">WHY MEMOS BREAK</div>
     <h3>Memo vs W address, side by side</h3>
     <p class="hint">Customer <b id="vsWho">1001</b> pays 1 XLM twice. Left: today's way, a payment to a business's pooled account that needs the customer's memo. Right: a payment to the customer's own W address. Both are real testnet payments from your test wallet.</p>
     <div class="row wrap">
@@ -78,82 +220,13 @@
     </div>
   </section>
 
-  <section class="grid">
-    <article class="panel live-only" id="reserves">
-      <h3>Proof of reserves &amp; browser journal verifier</h3>
-      <p class="hint"><code>prove_reserves()</code> needs no key and no role. Below, your browser simulates <code>prove_reserves()</code> on all three Wharfs (Merchant, Partner, Harbour) and independently recomputes each SHA-256 balance journal head from the committed event snapshot plus live RPC events.</p>
-      <div id="allReservesView" aria-live="polite"><p class="hint">Simulating prove_reserves() and replaying journals for all 3 Wharfs…</p></div>
-      <div class="row wrap">
-        <button type="button" id="proveBtn">Prove reserves on-chain</button>
-        <button type="button" class="ghost" id="verifyAllBtn">Re-verify all 3 in browser</button>
-        <span class="hint">or run <code>npm run verify-journal</code> locally</span>
-      </div>
-      <div id="proofView" aria-live="polite"><p class="hint">Reading the last proof…</p></div>
-      <ol class="steps" id="proveLog" aria-live="polite"></ol>
-    </article>
-
-    <article class="panel live-only" id="settle">
-      <h3>Run two businesses in your browser (sandbox)</h3>
-      <p class="hint">No keeper, no pre-deployed demo contracts, nothing to install. Your throwaway testnet key deploys <b>two fresh Wharfs</b> (Business A and Business B) from the on-chain wasm, runs <code>deposit()</code> into Business A, settles atomically to customers at Business B via <code>settle()</code>, and runs <code>prove_reserves()</code> on both.</p>
-      <div class="row wrap"><button type="button" id="settleBtn">Run two businesses now</button><span class="hint">8 real testnet txs, ~40 s, link per step, no keeper</span></div>
-      <ol class="steps" id="settleLog" aria-live="polite"></ol>
-      <div id="settleOut"></div>
-    </article>
-  </section>
-
-  <section class="grid">
-    <article class="panel">
-      <h3>Get a deposit address</h3>
-      <p class="hint">Type any customer ID. The address is computed in your browser: same contract, different ID.</p>
-      <label class="field">Customer ID <input id="cid" inputmode="numeric" autocomplete="off" value="1001"></label>
-      <div class="addr-box"><code id="waddr">…</code><span id="waddrCopy"></span></div>
-      <p class="hint" id="waddrParts"></p>
-      <p class="lookup" id="lookup"></p>
-      <div class="console-only" data-need="demoDeposit">
-        <label class="field">Simulate a customer payment <span class="row"><input id="depAmt" value="5" inputmode="decimal"><button type="button" id="depBtn">Send to this address</button></span></label>
-      </div>
-    </article>
-
-    <article class="panel">
-      <h3>Address inspector</h3>
-      <p class="hint">Paste any Stellar address. Wallets and exchanges need to accept W addresses now.</p>
-      <input id="insp" placeholder="G…, M…, C… or W… address" autocomplete="off" spellcheck="false">
-      <div id="inspOut" class="insp"></div>
-    </article>
-  </section>
-
-  <section class="grid">
-    <article class="panel">
-      <h3>Customers</h3>
-      <table><thead><tr><th>ID</th><th class="num">Balance</th><th>Deposit address</th><th>Owner</th></tr></thead><tbody id="custs"></tbody></table>
-      <p class="hint small-note">Owner: a key bound with the operator's and the owner's signatures; it can withdraw its own balance and lock out the operator (<a href="https://github.com/gillardlogan/wharf-stellar/blob/main/docs/ONCHAIN.md" target="_blank" rel="noopener">how it works</a>).</p>
-    </article>
-
-    <article class="panel console-only" data-need="operate">
-      <h3>Pay out</h3>
-      <p class="hint">Send to a G account, an exchange user (M…), a contract (C…) or another business's customer (W…). The contract enforces the daily limit.</p>
-      <div class="row"><input id="poC" placeholder="Customer ID" inputmode="numeric"><input id="poAmt" placeholder="Amount" inputmode="decimal"></div>
-      <div class="row"><input id="poTo" placeholder="Destination address" spellcheck="false"><button type="button" id="poBtn">Pay</button></div>
-      <label class="field">Batch: one atomic transaction, up to 25 lines of <code>customer,destination,amount</code>
-        <textarea id="batch" rows="3" spellcheck="false"></textarea></label>
-      <button type="button" id="batchBtn">Send batch</button>
-      <h4>Move between customers</h4>
-      <div class="row"><input id="mvFrom" placeholder="From ID" inputmode="numeric"><input id="mvTo" placeholder="To ID" inputmode="numeric"><input id="mvAmt" placeholder="Amount" inputmode="decimal"><button type="button" class="ghost" id="mvBtn">Move</button></div>
-    </article>
-
-    <article class="panel live-only">
-      <h3>Verified on testnet</h3>
-      <p class="hint">Real transactions from the reference deployment. Each opens on stellar.expert, which keeps full history.</p>
-      <ul class="evidence" id="evidence"></ul>
-    </article>
-  </section>
-
   <section class="panel console-only" data-need="console">
     <h3>Incoming deposits</h3>
     <table><thead><tr><th>Ledger</th><th>Customer</th><th class="num">Amount</th><th>From</th><th>Status</th><th></th></tr></thead><tbody id="deps"></tbody></table>
   </section>
 
   <section class="panel">
+    <div class="section-tag">EVENT STREAM</div>
     <h3>Contract activity</h3>
     <p class="hint" id="evHint"></p>
     <table><thead><tr><th>Ledger</th><th>Event</th><th>Detail</th><th>Tx</th></tr></thead><tbody id="evs"></tbody></table>
@@ -162,7 +235,7 @@
 
 <footer>
   <p>Wharf runs on Stellar <b>testnet</b> only. It is not audited: don't use it with real funds.
-    Built for Stellar Hacks: Full Orbit (December 2026) with AI assistance. <a href="https://github.com/gillardlogan/wharf-stellar" target="_blank" rel="noopener">Source on GitHub</a>.</p>
+    Built for Stellar Hacks: Full Orbit (December 2026) with AI assistance. <a href="https://github.com/gillardlogan/wharf-stellar" target="_blank" rel="noopener">Source on GitHub</a> · <a href="https://github.com/gillardlogan/wharf-stellar/releases/tag/v0.3.0" target="_blank" rel="noopener">Attested release v0.3.0</a>.</p>
 </footer>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script>
