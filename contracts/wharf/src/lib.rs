@@ -92,6 +92,9 @@ pub enum Error {
     Insolvent = 14,
     /// The token registry is full.
     TooManyTokens = 15,
+    /// A cross-Wharf transfer did not take exactly the settled amount out of
+    /// this contract (the destination is not a working Wharf).
+    NotSettled = 16,
 }
 
 #[contracttype]
@@ -413,6 +416,12 @@ impl Wharf {
     /// The tokens are sent to the contract's plain address (not its W
     /// address), so the transfer event carries no 'to_muxed_id' and a watcher
     /// cannot mistake it for a deposit that still needs crediting.
+    ///
+    /// Only tokens already in the registry (enabled by the admin with
+    /// set_daily_limit, or credited by the attester) are accepted; anything
+    /// else fails with TokenNotEnabled. So every balance this call creates is
+    /// covered by prove_reserves(), and nobody can fill the registry with junk
+    /// tokens or add a token contract that breaks the proof.
     pub fn deposit(env: Env, from: Address, customer: u64, token: Address, amount: i128) -> i128 {
         from.require_auth();
         Self::not_paused(&env);
@@ -420,6 +429,9 @@ impl Wharf {
         let me = env.current_contract_address();
         if from == me {
             panic_with_error!(&env, Error::SelfPayout);
+        }
+        if !Self::tokens(env.clone()).contains(&token) {
+            panic_with_error!(&env, Error::TokenNotEnabled);
         }
         token::Client::new(&env, &token).transfer(&from, &me, &amount);
         Self::set_owed(&env, &token, Self::owed_of(&env, &token) + amount);
@@ -824,6 +836,7 @@ impl Wharf {
     }
 
     /// Tokens covered by prove_reserves (every token ever enabled or credited).
+    /// deposit() accepts only these, so every balance is in a covered token.
     pub fn tokens(env: Env) -> Vec<Address> {
         env.storage()
             .instance()
@@ -869,7 +882,10 @@ impl Wharf {
 
     /// Debit a customer here and credit 'to_customer' at Wharf 'wharf' by calling
     /// its deposit() with this contract as the payer. This contract authorises
-    /// exactly one token transfer (itself -> wharf, amount) for that call.
+    /// exactly one token transfer (itself -> wharf, amount) for that call, and
+    /// checks afterwards that exactly 'amount' really left this contract;
+    /// otherwise (a destination that is not a working Wharf) it fails with
+    /// NotSettled and the whole call reverts.
     fn send_to_wharf(
         env: &Env,
         token: &Address,
@@ -886,6 +902,8 @@ impl Wharf {
         }
         let balance = Self::change_bal(env, customer, token, -amount);
         Self::set_owed(env, token, Self::owed_of(env, token) - amount);
+        let tc = token::Client::new(env, token);
+        let held_before = tc.balance(&me);
         env.authorize_as_current_contract(vec![
             env,
             InvokerContractAuthEntry::Contract(SubContractInvocation {
@@ -898,6 +916,9 @@ impl Wharf {
             }),
         ]);
         WharfClient::new(env, wharf).deposit(&me, &to_customer, token, &amount);
+        if held_before - tc.balance(&me) != amount {
+            panic_with_error!(env, Error::NotSettled);
+        }
         Settled {
             customer,
             token: token.clone(),

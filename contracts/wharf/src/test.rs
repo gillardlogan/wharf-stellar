@@ -404,6 +404,7 @@ fn credit_without_auth_panics() {
 #[test]
 fn trustless_deposit_moves_tokens_and_credits_in_one_call() {
     let s = setup();
+    s.wharf.set_daily_limit(&s.token.address, &1_000);
     let payer = Address::generate(&s.env);
     s.sac.mint(&payer, &700);
     let bal = s.wharf.deposit(&payer, &1001, &s.token.address, &500);
@@ -423,6 +424,7 @@ fn trustless_deposit_moves_tokens_and_credits_in_one_call() {
 #[test]
 fn trustless_deposit_does_not_free_surplus_for_a_fake_credit() {
     let s = setup();
+    s.wharf.set_daily_limit(&s.token.address, &1_000);
     let payer = Address::generate(&s.env);
     s.sac.mint(&payer, &100);
     s.wharf.deposit(&payer, &7, &s.token.address, &100);
@@ -448,6 +450,12 @@ fn trustless_deposit_rejects_bad_input_and_pause() {
     let s = setup();
     let payer = Address::generate(&s.env);
     s.sac.mint(&payer, &100);
+    // The token is not in the registry yet, so the deposit is refused.
+    assert_eq!(
+        s.wharf.try_deposit(&payer, &1, &s.token.address, &10),
+        Err(Ok(ce(Error::TokenNotEnabled)))
+    );
+    s.wharf.set_daily_limit(&s.token.address, &1_000);
     assert_eq!(
         s.wharf.try_deposit(&payer, &1, &s.token.address, &0),
         Err(Ok(ce(Error::InvalidAmount)))
@@ -476,6 +484,7 @@ fn trustless_deposit_without_payer_auth_panics() {
     let payer = Address::generate(&env);
     env.mock_all_auths();
     StellarAssetClient::new(&env, &sac.address()).mint(&payer, &10);
+    WharfClient::new(&env, &id).set_daily_limit(&sac.address(), &10);
     env.set_auths(&[]);
     WharfClient::new(&env, &id).deposit(&payer, &1, &sac.address(), &10);
 }
