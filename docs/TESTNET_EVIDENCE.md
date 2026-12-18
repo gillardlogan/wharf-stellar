@@ -191,7 +191,7 @@ Both credits above came from the loop. GitHub started the first scheduled run of
 
 ## Owner withdrawal, cross-Wharf settlement and proof of reserves (branch `feat/onchain`, 15 Dec 2026, about 16:35–16:50 NZDT)
 
-Wasm `33b15a49bc240c16a6f052fd69d6a4eb90253a68898ed4bd625094d82e2edb26` (= sha256 of `app/wasm/wharf.wasm` on this branch; rustc 1.100.1, stellar-cli 30.0.1). The merchant and partner Wharfs were **upgraded in place** from `6c3a38d5…9baa`, keeping their IDs, balances and history. A third Wharf, "harbour", was deployed fresh so one settlement could fan out to two other businesses. Script: `app/scripts/onchain-demo.js` (phases `check`, `upgrade`, `demo`).
+Wasm `33b15a49bc240c16a6f052fd69d6a4eb90253a68898ed4bd625094d82e2edb26` (= sha256 of `app/wasm/wharf.wasm` in this repo; rustc 1.100.1, stellar-cli 30.0.1). The merchant and partner Wharfs were **upgraded in place** from `6c3a38d5…9baa`, keeping their IDs, balances and history. A third Wharf, "harbour", was deployed fresh so one settlement could fan out to two other businesses. Script: `app/scripts/onchain-demo.js` (phases `check`, `upgrade`, `demo`).
 
 | | |
 |---|---|
@@ -232,7 +232,7 @@ The merchant journal starts at the upgrade (entries before it were made by the o
 
 ## B1 and B4 fixes: upgrade to wasm 744cfca4 (merged to `main` from `fix/wasm-b1-b4`, 18 Dec 2026, 13:13–13:14 NZDT)
 
-Wasm `744cfca41f02d2419ebeec8d078805760b3f944bf5c20a0a649bb87b0bdaabd0`: `deposit()` refuses tokens outside the registry (`TokenNotEnabled`, #9), and `settle()` and `withdraw_to_wharf()` fail with `NotSettled` (#16) unless the source's token balance fell by exactly the amount. Built twice with `stellar contract build` (stellar-cli 30.0.1, rustc 1.100.1) into two clean output folders; both gave this hash, and it is the sha256 of the committed `app/wasm/wharf.wasm` on this branch. 37 Rust tests pass (`cargo test --locked`), `cargo fmt --check` is clean.
+Wasm `744cfca41f02d2419ebeec8d078805760b3f944bf5c20a0a649bb87b0bdaabd0`: `deposit()` refuses tokens outside the registry (`TokenNotEnabled`, #9), and `settle()` and `withdraw_to_wharf()` fail with `NotSettled` (#16) unless the source's token balance fell by exactly the amount. Built twice with `stellar contract build` (stellar-cli 30.0.1, rustc 1.100.1) into two clean output folders; both gave this hash, and it is the sha256 of the committed `app/wasm/wharf.wasm` on `main`. 37 Rust tests pass (`cargo test --locked`), `cargo fmt --check` is clean.
 
 All three Wharfs were **upgraded in place** from `33b15a49…db26` with the admin key, keeping their IDs, balances and history. A new throwaway testnet key with no role in any contract, `GCVCF6VSS3EUGU5CAWLDARGBUUVVCCXUYSOUHBDBGQR43XW76MCYG327`, then ran `prove_reserves()` on each. Every transaction below succeeded on Horizon.
 

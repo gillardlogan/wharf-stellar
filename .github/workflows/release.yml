@@ -52,11 +52,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
+          REPO: ${{ github.repository }}
         run: |
           HASH=$(awk '{print $1}' dist-wasm/SHA256SUMS.txt)
-          NOTES=$(printf "Reproducible Soroban wasm build for Wharf.\n\n- **Contract wasm sha256:** `%s`\n- **Toolchain:** `rust-toolchain.toml` (rustc 1.100.1) + `stellar-cli` 30.0.1\n- **Verify provenance:** `gh attestation verify wharf.wasm -R ${{ github.repository }}`\n- **Live testnet contracts running this exact wasm:**\n  - Merchant: `CA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EU5YQ`\n  - Partner: `CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R`\n  - Harbour: `CCFGZH2FHFYD6FBAYCZIX76K33MC3TMCQVV7PALIAGY72WBSDX6KTR25`\n" "$HASH")
+          # Single-quoted heredoc: the markdown backticks stay literal (no command substitution).
+          cat > notes.md <<'EOF'
+          Reproducible Soroban wasm build for Wharf.
+
+          - **Contract wasm sha256:** `HASH_PLACEHOLDER`
+          - **Toolchain:** `rust-toolchain.toml` (rustc 1.100.1) + `stellar-cli` 30.0.1
+          - **Verify provenance:** `gh attestation verify wharf.wasm -R REPO_PLACEHOLDER`
+          - **Live testnet contracts running this exact wasm:**
+            - Merchant: `CA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EU5YQ`
+            - Partner: `CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R`
+            - Harbour: `CCFGZH2FHFYD6FBAYCZIX76K33MC3TMCQVV7PALIAGY72WBSDX6KTR25`
+          EOF
+          sed -i -e "s/HASH_PLACEHOLDER/$HASH/" -e "s|REPO_PLACEHOLDER|$REPO|" notes.md
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist-wasm/wharf.wasm dist-wasm/SHA256SUMS.txt --clobber
+            gh release edit "$TAG" --notes-file notes.md
           else
-            gh release create "$TAG" dist-wasm/wharf.wasm dist-wasm/SHA256SUMS.txt --title "Wharf $TAG (wasm ${HASH:0:8})" --notes "$NOTES"
+            gh release create "$TAG" dist-wasm/wharf.wasm dist-wasm/SHA256SUMS.txt --title "Wharf $TAG (wasm ${HASH:0:8})" --notes-file notes.md
           fi

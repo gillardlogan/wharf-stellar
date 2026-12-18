@@ -2,7 +2,7 @@
 
 Zero-bloat JavaScript/TypeScript SDK for [Wharf](https://github.com/gillardlogan/wharf-stellar) — Protocol 30 (CAP-84) muxed contract deposit addresses (`W…`), Soroban contract reads & operation builders, and the pure-JS SHA-256 balance journal verifier.
 
-## Quickstart (20 lines)
+## Quickstart (20 lines of code; the separate docs/INTEGRATION.md guide is 10 lines using app/src helpers)
 
 See [`examples/integrate.mjs`](examples/integrate.mjs) for a runnable testnet script:
 
