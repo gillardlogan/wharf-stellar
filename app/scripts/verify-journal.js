@@ -16,7 +16,7 @@ import { fetchContractDeltas, mergeDeltas, replayJournal, verifyWharfJournal } f
 const here = dirname(fileURLToPath(import.meta.url));
 const appDir = resolve(here, "..");
 const config = JSON.parse(readFileSync(resolve(appDir, "ui/config.json"), "utf8"));
-const snapPath = resolve(appDir, "data/journal-snapshot.json");
+const snapPath = resolve(appDir, "ui/journal-snapshot.json");
 const args = new Set(process.argv.slice(2));
 const offline = args.has("--offline");
 const update = args.has("--update-snapshot");
@@ -31,7 +31,7 @@ function loadSnapshot() {
 async function runOffline() {
   const snap = loadSnapshot();
   let ok = true;
-  console.log("Offline journal replay from app/data/journal-snapshot.json (snapshot ledger " + snap.snapshotLedger + "):");
+  console.log("Offline journal replay from app/ui/journal-snapshot.json (snapshot ledger " + snap.snapshotLedger + "):");
   for (const w of config.wharfs) {
     const entry = snap.wharfs[w.id];
     if (!entry) { console.error("MISSING snapshot for", w.label); ok = false; continue; }

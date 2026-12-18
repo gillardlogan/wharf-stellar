@@ -41,6 +41,7 @@ await build({
 for (const f of ["index.html", "style.css"]) copyFileSync(join(UI, f), join(OUT, f));
 // Re-serialise config.json so a typo fails the build instead of the live page.
 writeFileSync(join(OUT, "config.json"), JSON.stringify(JSON.parse(readFileSync(join(UI, "config.json"), "utf8")), null, 2) + "\n");
+writeFileSync(join(OUT, "journal-snapshot.json"), JSON.stringify(JSON.parse(readFileSync(join(UI, "journal-snapshot.json"), "utf8")), null, 2) + "\n");
 writeFileSync(join(OUT, ".nojekyll"), "");
 const kb = (f) => Math.round(readFileSync(join(OUT, f)).length / 1024);
 console.log("built app/site (" + kb("app.js") + " KB app.js, " + kb("wallet.js") + " KB wallet.js)");

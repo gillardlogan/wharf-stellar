@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { deltasFromEvent, mergeDeltas, replayJournal, verifyWharfJournal, ZERO_HEAD } from "../src/journal.js";
 
 const XLM = "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC";
-const snap = JSON.parse(readFileSync(new URL("../data/journal-snapshot.json", import.meta.url), "utf8"));
+const snap = JSON.parse(readFileSync(new URL("../ui/journal-snapshot.json", import.meta.url), "utf8"));
 
 test("committed journal snapshot replays to every Wharf's expected SHA-256 head", async () => {
   const entries = Object.values(snap.wharfs);
