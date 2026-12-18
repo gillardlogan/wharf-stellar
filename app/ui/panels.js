@@ -216,6 +216,8 @@ export function initPanels({ info, config, getWharf, shared }) {
           (r.creditedBalance !== null ? V.esc(V.amount(r.creditedBalance)) + " XLM" : "—") + "</b></td></tr>"
         ).join("") +
         "</tbody></table>";
+      // Keep the whole settlement table (both Business B customer rows) in view.
+      $("settleOut").scrollIntoView({ block: "nearest", behavior: "smooth" });
       renderWallet();
     } catch (e) {
       log.add("bad", "Stopped: " + V.esc(e.message || e) + ". Nothing was half-settled; try again.");

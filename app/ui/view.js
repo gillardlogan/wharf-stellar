@@ -24,7 +24,7 @@ const link = (explorer, kind, id, text) =>
   id ? '<a href="' + esc(explorer + "/" + kind + "/" + id) + '" target="_blank" rel="noopener">' + esc(text ?? short(id, 5)) + "</a>" : "";
 
 export const copyButton = (value, label = "Copy") =>
-  '<button type="button" class="icon-btn" data-copy="' + esc(value) + '" title="Copy to clipboard" aria-label="' + esc(label) + '">⧉</button>';
+  '<button type="button" class="icon-btn" data-copy="' + esc(value) + '" title="Copy to clipboard" aria-label="' + esc(label) + '"><svg class="copy-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 3.5v-.4A1.6 1.6 0 0 0 8.9 1.5H3.1a1.6 1.6 0 0 0-1.6 1.6v5.8a1.6 1.6 0 0 0 1.6 1.6h.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></button>';
 
 // ---------- treasury ----------
 

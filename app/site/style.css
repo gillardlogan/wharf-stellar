@@ -273,3 +273,22 @@ section[id],article[id]{scroll-margin-top:5.5rem}
 .proof th,.proof td{padding:.42rem .35rem}
 #allReservesView table{font-size:.83rem}
 #allReservesView th,#allReservesView td{padding:.45rem .38rem}
+
+/* v4 polish: mobile pill wrapping, scrollable proof tables, SVG copy icon, full sandbox result */
+.pill-bits{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.1rem .4rem;min-width:0}
+.pill-bits>span{white-space:nowrap}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;line-height:1}
+.icon-btn .copy-ic{display:block}
+#settleOut{padding-bottom:.35rem}
+#settleOut table{margin-bottom:0}
+#allReservesView,#proofView,#settleOut{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:640px){
+  .eyebrow-pill{max-width:100%;align-items:flex-start;border-radius:16px;padding:.42rem .8rem}
+  .eyebrow-pill .dot{margin-top:.42rem}
+  #allReservesView table,#proofView table,#settleOut table{min-width:30rem}
+  #allReservesView th,#allReservesView td,#proofView th,#proofView td{white-space:nowrap}
+}
+@media(min-width:641px){
+  #proofView .proof{font-size:.76rem}
+  #proofView .proof th,#proofView .proof td{padding:.42rem .2rem}
+}
