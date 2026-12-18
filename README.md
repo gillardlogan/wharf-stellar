@@ -15,7 +15,7 @@ Wharf puts the per-customer ledger back on-chain, in one contract, with one free
 - **`settle()`: one atomic payment across businesses.** One transaction, one operator signature, up to 10 legs: each leg debits a customer here and credits a customer at *another* Wharf (another business) through that Wharf's own `deposit()`. Every leg lands, credited, or none does. [Testnet tx](docs/TESTNET_EVIDENCE.md#owner-withdrawal-cross-wharf-settlement-and-proof-of-reserves-branch-featonchain-15-dec-2026-about-16351650-nzdt).
 - **`prove_reserves()`: anyone can check the books.** No key needed. For every token it checks held ≥ owed, records the result and emits it with the head of a sha256 journal of every balance change, so an outsider can replay the events and rebuild every customer's balance.
 
-**Live demo (testnet, no install, pay a customer from your browser): https://gillardlogan.github.io/wharf-stellar/** · [72-second video](docs/wharf-demo.mp4) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [on-chain features](docs/ONCHAIN.md) · [integrate in 10 lines](docs/INTEGRATION.md) · [security note](SECURITY.md)
+**Live demo (testnet, no install, pay a customer from your browser): https://gillardlogan.github.io/wharf-stellar/** · [72-second video](docs/wharf-demo.mp4) ([transcript](docs/VIDEO_TRANSCRIPT.md)) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [on-chain features](docs/ONCHAIN.md) · [integrate in 10 lines](docs/INTEGRATION.md) · [security note](SECURITY.md)
 
 ![Wharf live demo: two-business testnet sandbox deploying Business A & B, atomic settle(), prove_reserves(), and customer 2001 owner lock](docs/wharf-demo.gif)
 
@@ -54,7 +54,7 @@ Exchanges, payment processors, payroll apps and merchants hold funds for many cu
 
 **A worked example.** An exchange has 100,000 customers depositing USDC.
 - *One classic account per customer:* each account must keep "a minimum balance of two base reserves (currently 1 XLM)", plus another base reserve (0.5 XLM) for its USDC trustline ([Lumens: minimum balance](https://developers.stellar.org/docs/learn/fundamentals/lumens)). That is 1.5 XLM × 100,000 = **150,000 XLM locked** in reserves, and 100,000 keys to manage.
-- *One pooled account plus memos:* no reserves, but every forgotten memo is a support ticket, smart-wallet senders can't add a memo at all, and the split of the pool lives only in the exchange's database.
+- *One pooled account plus memos:* no per-user reserves, but smart-wallet (contract) senders cannot include a memo at all ([C-accounts guide](https://developers.stellar.org/docs/build/guides/transactions/send-and-receive-c-accounts)), every forgotten memo strands the deposit for manual recovery ([LOBSTR memo support](https://lobstr.freshdesk.com/support/solutions/articles/151000001167-i-forgot-to-specify-memo-for-transaction); [SDF: Help! I forgot my Stellar memo](https://medium.com/stellar-community/help-i-forgot-my-stellar-memo-d62b3cc9c2f7)), and the customer split lives only in the exchange's private database.
 - *Wharf:* one contract. Customer 48213's address is `depositAddress(contractId, 48213n)`, computed offline, with nothing to create or fund. Each customer balance is one entry in the contract's storage (it pays normal Soroban storage rent), and anyone can check `held = owed + unattributed` for every token.
 
 ## How Wharf compares
@@ -124,8 +124,8 @@ The invariant `held = owed + unattributed` (so `held ≥ owed`) is shown live in
 
 **Not done, or limited**
 
-- On the hosted site, visitors pay from a throwaway testnet wallet kept in the browser's local storage; connecting a real wallet extension isn't wired in. Operator actions (payouts, batches, refunds) run only in the local console.
-- The hosted keeper is an hourly scheduled GitHub Actions job, so a plain W-address payment from the live page can wait up to an hour or more to be credited (the money is safe in the contract meanwhile). `deposit()` never waits. On 15 Dec we briefly ran the keeper as a self-restarting all-day Actions job; we stopped it the same day because that is not what GitHub Actions is for.
+- On the hosted site, visitors can pay from a throwaway testnet wallet kept in the browser's local storage OR click **Pay from your wallet** to connect Varial (formerly Freighter), xBull, Albedo, LOBSTR, Hana or Rabet via Stellar Wallets Kit (set to Testnet). The wallet picker modal and a declined-signature flow are verified in Playwright CI; end-to-end signing through a live browser extension has not been captured in headless CI. Operator actions (payouts, batches, refunds) run only in the local console.
+- The hosted keeper is an about-hourly scheduled GitHub Actions job that may start late (observed schedule gaps occasionally reach ~2 hours), so a plain W-address payment from the live page can wait up to ~2 hours to be credited (the money is safe in the contract meanwhile). `deposit()` never waits. On 15 Dec we briefly ran the keeper as a self-restarting all-day Actions job; we stopped it the same day because that is not what GitHub Actions is for.
 - The console signs with **testnet keys from `app/.env`**; there is no wallet or multisig signing for operator actions yet.
 - The watcher keeps its own state in `app/data/*.json`. RPC only serves about 7 days of events, so production would pair it with an indexer (the contract's `ref_used` check already makes catch-up safe).
 - The live site's "Contract activity" list shows only what the RPC still retains (about 7 days). Balances and limits never depend on it. `npm run refresh` adds fresh activity shortly before judging, without changing the contracts.
