@@ -63,7 +63,7 @@ At least eight other Full Orbit entries use W addresses, and the hackathon's own
 
 | Entry | A W address is per | Pay by contract call | Plain W transfers booked on-chain | Per-customer balances in the contract | Hosted demo | Rust tests | Stands out for |
 |---|---|---|---|---|---|---|---|
-| **Wharf** | customer | `deposit()` | `credit()` by the keeper; contract checks it is backed and not already credited | yes, any token | yes: pay from a browser wallet, keeper credits within about a minute | 34 | atomic cross-business `settle()` that credits each destination; `prove_reserves()` anyone can run, over every token, committing to a sha256 journal of balance changes; owner withdrawals and locks; daily payout limits |
+| **Wharf** | customer | `deposit()` (enabled tokens) | `credit()` by the keeper; contract checks it is backed and not already credited | yes, enabled tokens (up to 10; unregistered rejected) | yes: default `deposit()` instant (no keeper), W address (hourly keeper), 2-business sandbox, browser journal verifier | 37 | atomic cross-business `settle()` that credits each destination (and verifies tokens left); `prove_reserves()` anyone can run, over every owed token, committing to a sha256 journal (`npm run verify-journal`); owner withdrawals and locks; daily payout limits |
 | [Inlet](https://github.com/nurettebayosa/inlet) (7d28b90) | invoice (one vault per freelancer) | `pay()` | `record_external()` by the owner; checks the vault holds the unbooked amount | per invoice | yes (passkey sign-up, /try split screen) | 27 | freelancer invoicing, passkeys and sponsored fees, receipts |
 | [Doorbell](https://github.com/Xclusivkhodes/doorbell) (499f010) | sub-account | `deposit()` | `credit()` by allow-listed keepers, with quarantine | yes | yes (dashboard, pay page, 5-minute keeper) | 60 | per-customer rules (save, split, lock, sweep), owner withdrawals, ML-DSA-65 recovery key |
 | [MuxPay](https://github.com/memekt511-a11y/muxpay) (f1bf438) | customer | `deposit()` | `credit_external()` by the operator | yes | – | 10 | customer-owner `withdraw()`, `reconcile()` |
@@ -138,7 +138,8 @@ Requirements: **Node 22.12+**. To rebuild or test the contract: **Rust 1.91 or n
 ```bash
 cd app
 npm install
-npm test            # 42 offline tests: API, watcher, keeper-facing payment helpers, UI renderers, addresses
+npm test            # 54 offline tests: API, watcher, journal verifier, payment helpers, UI renderers, addresses
+npm run verify-journal   # replay all 3 Wharfs' sha256 journals against testnet (or -- --offline)
 npm run test:e2e    # browser smoke test: the built site in headless Chromium against a stubbed RPC
 npm run setup       # fresh testnet keys, 2 Wharf contracts, TESTUSD → app/.env
 npm run demo        # the whole story on-chain, every tx hash printed (safe to run again)
@@ -149,11 +150,11 @@ npm run build       # rebuild the static site into app/site
 Contract:
 
 ```bash
-cargo test                  # 34 tests: unit tests, on-chain feature tests and a randomised invariant test
+cargo test                  # 37 tests: unit tests, on-chain feature tests and a randomised invariant test
 stellar contract build      # stellar-cli 30.x; output target/wasm32v1-none/release/wharf.wasm
 ```
 
-The committed `app/wasm/wharf.wasm` has sha256 `33b15a49bc240c16a6f052fd69d6a4eb90253a68898ed4bd625094d82e2edb26`, which is also the on-chain wasm hash of all three reference deployments below (merchant and partner were upgraded in place on 15 Dec 2026; history in [TESTNET_EVIDENCE.md](docs/TESTNET_EVIDENCE.md)). `rust-toolchain.toml` pins the toolchain that built it.
+The committed `app/wasm/wharf.wasm` has sha256 `744cfca41f02d2419ebeec8d078805760b3f944bf5c20a0a649bb87b0bdaabd0`, which is also the on-chain wasm hash of all three reference deployments below (merchant and partner were upgraded in place on 15 Dec 2026; history in [TESTNET_EVIDENCE.md](docs/TESTNET_EVIDENCE.md)). `rust-toolchain.toml` pins the toolchain that built it.
 
 Environment variables are listed in [`app/.env.example`](app/.env.example). `npm run setup` writes them all; the secrets are throwaway testnet keys, and `app/.env` is git-ignored. For a read-only console, set only `WHARF_ID`.
 

@@ -1,6 +1,6 @@
 # Wharf on-chain features: settle, proof of reserves, self-custody on demand
 
-Branch `fix/wasm-b1-b4`, wasm `744cfca4…abd0` (was `33b15a49…db26`; adds the B1 and B4 fixes below). Evidence: [TESTNET_EVIDENCE.md](TESTNET_EVIDENCE.md), last section.
+Wasm `744cfca4…abd0` (on `main`) (was `33b15a49…db26`; adds the B1 and B4 fixes below). Evidence: [TESTNET_EVIDENCE.md](TESTNET_EVIDENCE.md), last section.
 
 ## 1. Atomic cross-Wharf settlement: `settle(token, legs)`
 
@@ -44,3 +44,15 @@ The admin can still upgrade the wasm, which overrides every rule above. Producti
 - **Lock plus a lost owner key.** A lock can only be lifted by the bound owner, and a locked balance cannot be paid out by the operator (`payout`, `batch_payout`, `settle`, `move_balance`). The owner's own exits (`withdraw`, `withdraw_to_wharf`) and handing the customer on (`transfer_owner`) also need the owner's signature. So if a customer locks their balance and then loses the owner key, that balance can never be moved by anyone, including the operator and the admin, unless the admin upgrades the contract to new code. The lock is opt-in, and owners should keep their key backed up. The 7-day escape hatch does not help here, because it still needs the owner's signature.
 - **The daily limit is shared.** Each token has one daily outflow limit, and operator payouts, batch payouts, refunds, settlements and owner withdrawals (`withdraw`, `withdraw_to_wharf`) all count against it. A bound owner with a large balance can therefore use up the day's limit and make the operator's payouts fail with `DailyLimitExceeded` until the next UTC day. The funds are not at risk, but payouts can be delayed. Owners are not given a separate cap in this version.
 - **Existing balances in unregistered tokens.** Before this change, `deposit()` accepted tokens outside the registry. Any such balance already on a deployed contract stays outside `prove_reserves()` until the admin registers that token with `set_daily_limit`. See the evidence doc for whether the three testnet Wharfs hold any.
+
+## Independent journal verification (`npm run verify-journal`)
+
+Because Soroban testnet RPC only retains events for about 7 days, the repository commits an event snapshot at `app/ui/journal-snapshot.json` and ships a pure-JS verifier (`app/src/journal.js`, using Web Crypto SHA-256) that runs both in Node and in the hosted demo's browser:
+
+```bash
+cd app
+npm run verify-journal              # merges committed snapshot + live RPC events, compares with on-chain journal() and simulated prove_reserves()
+npm run verify-journal -- --offline # replays the committed snapshot offline with no network
+```
+
+On `main`, all three reference Wharfs verify bit-for-bit against their on-chain `journal()` heads and pass simulated `prove_reserves()` (`held >= owed` for every tracked token). Harbour (deployed fresh with the journal) also verifies its full-history replayed sum against on-chain `owed`.

@@ -44,12 +44,12 @@ test("settle legs encode as SettleLeg structs with sorted keys", () => {
 
 test("createWharfOp deploys the given wasm with the visitor as admin, operator and attester", () => {
   const kp = Keypair.random();
-  const op = O.createWharfOp(kp.publicKey(), "33b15a49bc240c16a6f052fd69d6a4eb90253a68898ed4bd625094d82e2edb26", new Uint8Array(32).fill(7));
+  const op = O.createWharfOp(kp.publicKey(), "744cfca41f02d2419ebeec8d078805760b3f944bf5c20a0a649bb87b0bdaabd0", new Uint8Array(32).fill(7));
   const tx = new TransactionBuilder(new Account(kp.publicKey(), "1"), { fee: "100", networkPassphrase: Networks.TESTNET }).addOperation(op).setTimeout(30).build();
   const back = TransactionBuilder.fromXDR(tx.toXDR(), Networks.TESTNET).operations[0];
   assert.equal(back.type, "invokeHostFunction");
   const j = JSON.parse(JSON.stringify(back.func, (k, v) => (typeof v === "bigint" ? String(v) : v))).create_contract_v2;
-  assert.equal(j.executable.wasm, "33b15a49bc240c16a6f052fd69d6a4eb90253a68898ed4bd625094d82e2edb26");
+  assert.equal(j.executable.wasm, "744cfca41f02d2419ebeec8d078805760b3f944bf5c20a0a649bb87b0bdaabd0");
   assert.equal(j.contract_id_preimage.address.salt, "07".repeat(32));
   assert.deepEqual(j.constructor_args.map((a) => a.address.toUpperCase()), [kp.publicKey(), kp.publicKey(), kp.publicKey()]);
 });

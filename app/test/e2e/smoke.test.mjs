@@ -18,7 +18,7 @@ const config = JSON.parse(await readFile(join(SITE, "config.json"), "utf8"));
 const snapshot = JSON.parse(await readFile(join(SITE, "journal-snapshot.json"), "utf8"));
 const MERCHANT = config.wharfs[0].id;
 const XLM = 10_000_000n;
-const SEQ = 6_255_666;
+const SEQ = Math.max(6_255_666, snapshot.snapshotLedger);
 const G = "GDKHOCHKRVSUW23POTFMPB55VPSPJYFKD24CJVM5YVT5W4UWNPVCQ6DY";
 
 // What each contract view returns in the stub.
@@ -72,7 +72,7 @@ function rpcResult(method, params) {
     case "getHealth": return { status: "healthy", latestLedger: Math.max(SEQ, snapshot.snapshotLedger), oldestLedger: Math.max(SEQ, snapshot.snapshotLedger) - 100, ledgerRetentionWindow: 120960 };
     case "getNetwork": return { passphrase: Networks.TESTNET, protocolVersion: 30 };
     case "getLedgerEntries": return { entries: (params.keys || []).includes(WALLET_KEY) ? [WALLET_ENTRY] : [], latestLedger: SEQ };
-    case "getEvents": return { events: (params.cursor || params.endLedger) ? [] : [event], latestLedger: Math.max(SEQ, snapshot.snapshotLedger), cursor: "0004294967296000-0000000001" };
+    case "getEvents": return { events: (params.cursor || params.limit === 200) ? [] : [event], latestLedger: SEQ, cursor: "0004294967296000-0000000001" };
     case "simulateTransaction": {
       const call = TransactionBuilder.fromXDR(params.transaction, Networks.TESTNET).operations[0].func.value;
       const fn = String(call.functionName);

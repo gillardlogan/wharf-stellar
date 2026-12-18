@@ -92,5 +92,5 @@
     "workflow": "keeper.yml",
     "every": "about once an hour (a scheduled GitHub Actions job, which GitHub may start late)"
   },
-  "wasmHash": "33b15a49bc240c16a6f052fd69d6a4eb90253a68898ed4bd625094d82e2edb26"
+  "wasmHash": "744cfca41f02d2419ebeec8d078805760b3f944bf5c20a0a649bb87b0bdaabd0"
 }

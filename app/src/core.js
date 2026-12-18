@@ -79,7 +79,7 @@ export function depositRef(eventId) {
 export const ERRORS = [
   null, "InvalidAmount", "RefAlreadyUsed", "Unbacked", "InsufficientBalance", "DailyLimitExceeded",
   "Paused", "InsufficientSurplus", "BadBatch", "TokenNotEnabled", "SelfPayout",
-  "NoOwner", "OwnerAlreadyBound", "CustomerLocked", "Insolvent", "TooManyTokens",
+  "NoOwner", "OwnerAlreadyBound", "CustomerLocked", "Insolvent", "TooManyTokens", "NotSettled",
 ];
 
 /** Turn "Error(Contract, #5)" in a host error into a named Wharf error. */

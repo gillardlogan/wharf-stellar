@@ -61,7 +61,7 @@ A Soroban contract can't read events, so for plain-wallet payments an off-chain 
 - **Live demo and console**: one static front end. On GitHub Pages it reads the contracts straight from testnet RPC, and visitors can pay a customer from a throwaway browser wallet (funded by friendbot): to the customer's W address, where the page decodes `to_muxed_id` from the transfer event and shows the keeper's credit when it lands; or through `deposit()`, credited in the same transaction. A side-by-side panel sends a memo payment with the memo forgotten or mistyped next to a W-address payment, so the problem and the fix are visible in one click. Run locally with `npm start`, it becomes an operator console where every button is a real testnet transaction.
 - **Keeper**: an hourly scheduled GitHub Actions job runs the watcher and credits W-address deposits, using a testnet-only attester key stored as an Actions secret. The live page pays through deposit() by default, which needs no keeper.
 - **Two tokens**: XLM and TESTUSD, a self-issued testnet asset wrapped as a Stellar Asset Contract (a stand-in for a stablecoin, with no value). Each token has its own daily limit, and one customer address receives both.
-- **Tests and CI**: 34 Rust tests (unit tests, tests of the on-chain features, and a randomised invariant test checking `held >= owed`) and 42 offline JavaScript tests, plus a browser smoke test of the built site against a stubbed RPC. GitHub Actions runs them, checks the committed site bundle and runs a secret scan.
+- **Tests and CI**: 37 Rust tests (unit tests, tests of the on-chain features, and a randomised invariant test checking `held >= owed`) and 54 offline JavaScript tests, plus a browser smoke test of the built site against a stubbed RPC. GitHub Actions runs them, checks the committed site bundle and runs a secret scan.
 
 ## Tech stack
 
@@ -79,7 +79,7 @@ Rust and soroban-sdk 30 (wasm32v1-none), Stellar CLI 30, Node.js 22 with @stella
 
 Example deposit address (customer 1001 on the merchant contract): `WA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EUAAAAAAAAAAD5FVAY`
 
-The deployed wasm hash is `33b15a49bc240c16a6f052fd69d6a4eb90253a68898ed4bd625094d82e2edb26` on all three reference contracts, the same as the committed `app/wasm/wharf.wasm` (merchant and partner were upgraded in place, keeping their IDs and history).
+The deployed wasm hash is `744cfca41f02d2419ebeec8d078805760b3f944bf5c20a0a649bb87b0bdaabd0` on all three reference contracts, the same as the committed `app/wasm/wharf.wasm` (merchant and partner were upgraded in place, keeping their IDs and history).
 
 ## Limitations (honest)
 
