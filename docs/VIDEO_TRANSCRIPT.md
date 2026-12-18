@@ -1,6 +1,6 @@
 # Wharf Demo Video v5 — Transcript & Production Specs
 
-- **Video:** [`docs/wharf-demo.mp4`](wharf-demo.mp4) (74.0 s, 1280×720, H.264 `yuv420p` `+faststart`, AAC 48 kHz, −14.1 LUFS integrated, −1.3 dBTP)
+- **Video:** [`docs/wharf-demo.mp4`](wharf-demo.mp4) (74.0 s, 1280×720, H.264 `yuv420p` `+faststart`, AAC 48 kHz, −14.1 LUFS integrated, −1.9 dBTP)
 - **Preview GIF:** [`docs/wharf-demo.gif`](wharf-demo.gif)
 - **Live site recorded:** https://gillardlogan.github.io/wharf-stellar/ (real Stellar testnet; the two-business sandbox runs real testnet transactions in the browser)
 - **Narration:** ElevenLabs `eleven_multilingual_v2`, voice *Lowell (Warm, Confident, Conversational)*. Plain-English script written for this cut.
