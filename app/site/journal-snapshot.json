@@ -1,0 +1,193 @@
+{
+  "generatedAt": "2026-12-18T00:14:07.988Z",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "snapshotLedger": 6305838,
+  "wharfs": {
+    "CA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EU5YQ": {
+      "id": "CA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EU5YQ",
+      "label": "Merchant",
+      "fullHistory": false,
+      "journalStartLedger": 6256464,
+      "snapshotLedger": 6305838,
+      "expectedSeq": "10",
+      "expectedHead": "19c6f1ffe25728ca0864d4a79c2ba77fe6f44651e6738f7d29e4f3d19ed37d68",
+      "deltas": [
+        {
+          "event": "deposited",
+          "ledger": 6256464,
+          "txHash": "c8626d87575a7a422955a29b5d3308e6196aeaf9d29c103e061cd3b8e5870804",
+          "id": "0026871308268695552-0000000001",
+          "customer": "2001",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "100000000"
+        },
+        {
+          "event": "credited",
+          "ledger": 6256473,
+          "txHash": "4f42058ecb2e9e6f3a3c7cb8281a30c849bb7bdefb4df77dfac96bb5d96f59f2",
+          "id": "0026871346923364352-0000000000",
+          "customer": "1001",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "10000000"
+        },
+        {
+          "event": "withdrawn",
+          "ledger": 6256486,
+          "txHash": "f437c63533441f1ed2a8b21759d47db00975be3929799148d7ba54b22b69d731",
+          "id": "0026871402757963776-0000000001",
+          "customer": "2001",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "-20000000"
+        },
+        {
+          "event": "settled",
+          "ledger": 6256488,
+          "txHash": "d2cc30a885a566d9408f6f2453d1ff9e36fb33b2c5ee5a3cdfa7bb39606e4433",
+          "id": "0026871411347873792-0000000002",
+          "customer": "2001",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "-10000000"
+        },
+        {
+          "event": "settled",
+          "ledger": 6256489,
+          "txHash": "db253058d4e90c8380e4cb44abd45b921a72ef1a71863916b6eeefcc897f5da1",
+          "id": "0026871415642816512-0000000002",
+          "customer": "1001",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "-5000000"
+        },
+        {
+          "event": "settled",
+          "ledger": 6256489,
+          "txHash": "db253058d4e90c8380e4cb44abd45b921a72ef1a71863916b6eeefcc897f5da1",
+          "id": "0026871415642816512-0000000005",
+          "customer": "1002",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "-5000000"
+        },
+        {
+          "event": "settled",
+          "ledger": 6256489,
+          "txHash": "db253058d4e90c8380e4cb44abd45b921a72ef1a71863916b6eeefcc897f5da1",
+          "id": "0026871415642816512-0000000008",
+          "customer": "1001",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "-2500000"
+        },
+        {
+          "event": "deposited",
+          "ledger": 6256697,
+          "txHash": "780e0b01dd01a2a1e6f5756bdc83986e9d7ca24023280d4b45a31bbc2a45c24e",
+          "id": "0026872308996018176-0000000001",
+          "customer": "1001",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "5000000"
+        },
+        {
+          "event": "deposited",
+          "ledger": 6256738,
+          "txHash": "e2969de9e3f8045aab6c3715bf496ad4bf623ce91192806bd5cfef772a0dd932",
+          "id": "0026872485089673216-0000000001",
+          "customer": "1001",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "4000000"
+        },
+        {
+          "event": "deposited",
+          "ledger": 6256816,
+          "txHash": "48ad6e14155cfe23f3a85211848d56b18d1539318d008b53d5a7de8251b8d441",
+          "id": "0026872820097134592-0000000001",
+          "customer": "1001",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "5000000"
+        }
+      ]
+    },
+    "CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R": {
+      "id": "CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R",
+      "label": "Partner",
+      "fullHistory": false,
+      "journalStartLedger": 6256488,
+      "snapshotLedger": 6305838,
+      "expectedSeq": "2",
+      "expectedHead": "7a1ab41956f13b41be765c4e2026c5cec5a58cc52bba6c8e4adfb18563199c0a",
+      "deltas": [
+        {
+          "event": "deposited",
+          "ledger": 6256488,
+          "txHash": "d2cc30a885a566d9408f6f2453d1ff9e36fb33b2c5ee5a3cdfa7bb39606e4433",
+          "id": "0026871411347873792-0000000001",
+          "customer": "2001",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "10000000"
+        },
+        {
+          "event": "deposited",
+          "ledger": 6256489,
+          "txHash": "db253058d4e90c8380e4cb44abd45b921a72ef1a71863916b6eeefcc897f5da1",
+          "id": "0026871415642816512-0000000001",
+          "customer": "55",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "5000000"
+        }
+      ]
+    },
+    "CCFGZH2FHFYD6FBAYCZIX76K33MC3TMCQVV7PALIAGY72WBSDX6KTR25": {
+      "id": "CCFGZH2FHFYD6FBAYCZIX76K33MC3TMCQVV7PALIAGY72WBSDX6KTR25",
+      "label": "Harbour",
+      "fullHistory": true,
+      "journalStartLedger": 6256489,
+      "snapshotLedger": 6305838,
+      "expectedSeq": "5",
+      "expectedHead": "fbcf9f0cb74581e1580537d8ff87f5ae82190a3846beb58cb4e0aae409a3ad8f",
+      "deltas": [
+        {
+          "event": "deposited",
+          "ledger": 6256489,
+          "txHash": "db253058d4e90c8380e4cb44abd45b921a72ef1a71863916b6eeefcc897f5da1",
+          "id": "0026871415642816512-0000000004",
+          "customer": "9",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "5000000"
+        },
+        {
+          "event": "deposited",
+          "ledger": 6256489,
+          "txHash": "db253058d4e90c8380e4cb44abd45b921a72ef1a71863916b6eeefcc897f5da1",
+          "id": "0026871415642816512-0000000007",
+          "customer": "10",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "2500000"
+        },
+        {
+          "event": "deposited",
+          "ledger": 6256697,
+          "txHash": "780e0b01dd01a2a1e6f5756bdc83986e9d7ca24023280d4b45a31bbc2a45c24e",
+          "id": "0026872308996018176-0000000004",
+          "customer": "9",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "5000000"
+        },
+        {
+          "event": "deposited",
+          "ledger": 6256738,
+          "txHash": "e2969de9e3f8045aab6c3715bf496ad4bf623ce91192806bd5cfef772a0dd932",
+          "id": "0026872485089673216-0000000004",
+          "customer": "9",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "3000000"
+        },
+        {
+          "event": "deposited",
+          "ledger": 6256816,
+          "txHash": "48ad6e14155cfe23f3a85211848d56b18d1539318d008b53d5a7de8251b8d441",
+          "id": "0026872820097134592-0000000004",
+          "customer": "9",
+          "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+          "delta": "5000000"
+        }
+      ]
+    }
+  }
+}

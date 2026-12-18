@@ -80,17 +80,22 @@
 
   <section class="grid">
     <article class="panel live-only" id="reserves">
-      <h3>Proof of reserves: anyone can run it</h3>
-      <p class="hint"><code>prove_reserves()</code> needs no key and no role. For every token this Wharf tracks it checks that the contract holds at least what it owes its customers (it fails otherwise), stores the result and emits it with the head of a sha256 journal of every balance change.</p>
-      <div class="row wrap"><button type="button" id="proveBtn">Prove reserves now</button><span class="hint">from your throwaway testnet key</span></div>
+      <h3>Proof of reserves &amp; browser journal verifier</h3>
+      <p class="hint"><code>prove_reserves()</code> needs no key and no role. Below, your browser simulates <code>prove_reserves()</code> on all three Wharfs (Merchant, Partner, Harbour) and independently recomputes each SHA-256 balance journal head from the committed event snapshot plus live RPC events.</p>
+      <div id="allReservesView" aria-live="polite"><p class="hint">Simulating prove_reserves() and replaying journals for all 3 Wharfs…</p></div>
+      <div class="row wrap">
+        <button type="button" id="proveBtn">Prove reserves on-chain</button>
+        <button type="button" class="ghost" id="verifyAllBtn">Re-verify all 3 in browser</button>
+        <span class="hint">or run <code>npm run verify-journal</code> locally</span>
+      </div>
       <div id="proofView" aria-live="polite"><p class="hint">Reading the last proof…</p></div>
       <ol class="steps" id="proveLog" aria-live="polite"></ol>
     </article>
 
     <article class="panel live-only" id="settle">
-      <h3>Settle across businesses in one transaction</h3>
-      <p class="hint">Your browser opens its own Wharf from the wasm already on testnet, with your key as its operator. Then one <code>settle()</code> pays <span id="settleWho">two other Wharfs' customers</span>. Each destination credits its customer through its own <code>deposit()</code> in that same transaction, or nothing happens at all.</p>
-      <div class="row wrap"><button type="button" id="settleBtn">Open my Wharf and settle</button><span class="hint">about 4 transactions the first time, 1 after that</span></div>
+      <h3>Run two businesses in your browser (sandbox)</h3>
+      <p class="hint">No keeper, no pre-deployed demo contracts, nothing to install. Your throwaway testnet key deploys <b>two fresh Wharfs</b> (Business A and Business B) from the on-chain wasm, runs <code>deposit()</code> into Business A, settles atomically to customers at Business B via <code>settle()</code>, and runs <code>prove_reserves()</code> on both.</p>
+      <div class="row wrap"><button type="button" id="settleBtn">Run two businesses now</button><span class="hint">8 real testnet txs, ~40 s, link per step, no keeper</span></div>
       <ol class="steps" id="settleLog" aria-live="polite"></ol>
       <div id="settleOut"></div>
     </article>
