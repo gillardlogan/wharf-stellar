@@ -1,15 +1,23 @@
-# Wharf Demo Video v3 — Timestamped Transcript
+# Wharf Demo Video v4 — Transcript & Production Specs
 
-- **Video:** [docs/wharf-demo.mp4](wharf-demo.mp4) (72.48 s, 1280×720 H.264 + AAC 48 kHz, 3.0 MB)
-- **Narration:** Free local neural TTS (`piper-tts`, voice `en_US-lessac-medium`) with burned-in captions on every segment.
-- **Recording:** Real headless Chromium capture against live Stellar testnet (wasm `744cfca4…abd0`). Testnet ledger waits during the two-business sandbox (0:14–0:34) are sped up ~2–3× and marked with a top-right `Live testnet · sped up during ledger waits` badge; all other segments are 1× real time.
+- **Video:** [`docs/wharf-demo.mp4`](wharf-demo.mp4) (73.5 s, 1280×720, H.264 `yuv420p` `+faststart`, AAC 48 kHz, −14.0 LUFS)
+- **Preview GIF:** [`docs/wharf-demo.gif`](wharf-demo.gif)
+- **Live site recorded:** https://gillardlogan.github.io/wharf-stellar/ (real Stellar testnet RPC + real 8-tx two-business sandbox)
+- **Narration:** ElevenLabs `eleven_multilingual_v2` — voice *Lowell (Warm, Confident, Conversational)*, two-pass normalized to −14.0 LUFS.
 
-| Time | Visual | Narration |
-|---|---|---|
-| **0:00 – 0:14** | Title card: Wharf — Problem 1 (Pooled + Memos broken for smart-contract C-accounts), Problem 2 (100k separate contracts locks ~150,000 XLM), Wharf CAP-84 W-address solution | "On Stellar, contracts can't use memos, and a contract per user locks 150 thousand XLM for 100 thousand customers. Wharf uses Protocol 30 W addresses: one Soroban contract, unlimited sub-accounts." |
-| **0:14 – 0:24** | Live site on Stellar testnet: clicks **Run two businesses now**, deploys Business A and Business B from wasm `744cfca4`, enables XLM on both, deposits 2 XLM into Business A via `deposit()` | "Live on testnet, Run Two Businesses deploys Business A and Business B from on-chain wasm, enables XLM, and credits Business A via trustless deposit — no keeper." |
-| **0:24 – 0:34** | Live sandbox continues: atomic `settle()` pays Business B #101 (0.6 XLM) and #102 (0.4 XLM) in one tx, `prove_reserves()` runs on both Wharfs, browser recomputes both SHA-256 journal heads and displays Stellar Expert tx links | "One atomic settle pays two customers at Business B in a single transaction. Both Wharfs prove reserves, and the browser verifies both SHA-256 journals." |
-| **0:34 – 0:44** | **Proof of reserves & browser journal verifier** panel: Merchant, Partner, and Harbour all show live simulated `held / owed ✓` and `✓ seq` recomputed in-browser | "Anyone can audit Merchant, Partner, and Harbour. The browser simulates prove reserves and replays each SHA-256 journal from our committed snapshot plus live RPC events." |
-| **0:44 – 0:52** | Merchant **Customers** table: Customer `2001` (`7 XLM`, W address, co-signed owner `GBNK…6OBW`, amber `locked` badge) next to Verified on testnet links | "Customer 2001 has a co-signed owner key and is locked against operator payouts, with owner withdrawals and a 7-day escape hatch." |
-| **0:52 – 1:02** | **Try it: pay as a customer**: `Pay via deposit() · instant` primary button, honest hourly keeper status, clicks **Pay from your wallet** opening the real Stellar Wallets Kit modal (xBull, Albedo, Varial, LOBSTR, Hana) | "Payers default to instant trustless deposit, with an hourly keeper for plain W transfers. Pay From Your Wallet opens Stellar Wallets Kit for Varial, xBull, Albedo, and LOBSTR." |
-| **1:02 – 1:12** | Closing card: `37 / 37` Rust tests, `54 / 54` JS tests + Playwright CI, reproducible wasm `744cfca4`, `3 / 3` Wharfs verified via `npm run verify-journal`, live demo & GitHub repo links | "37 Rust tests, 54 JavaScript tests, Playwright CI green, and reproducible wasm live on testnet. Try the two-business sandbox now at the link on screen." |
+## Timestamped Transcript
+
+- **0:00 – 0:11 (Upgraded Hero & W-Address Anatomy)**
+  Every exchange and anchor on Stellar hits the same wall: pooled accounts break when a customer forgets a memo, and deploying a hundred thousand separate contracts locks up a hundred and fifty thousand XLM.
+
+- **0:11 – 0:35 (Live Two-Business Sandbox — 8 Real Testnet Transactions)**
+  Wharf solves this with one Soroban contract and Protocol 30 muxed W-addresses. Right here in the browser, with zero keeper and nothing installed, a throwaway testnet key deploys two fresh Wharfs — Business A and Business B — deposits into Business A, settles atomically to Business B's customers in a single transaction, and proves reserves on both.
+
+- **0:35 – 0:49 (All-3-Wharfs Permissionless Proof of Reserves & Browser SHA-256 Journal Verifier)**
+  Anyone can audit solvency permissionlessly. Wharf simulates `prove_reserves()` across all three live testnet contracts — Merchant, Partner, and Harbour — and replays every balance change's SHA-256 journal head right in your browser, matching on-chain state three for three.
+
+- **0:49 – 1:04 (Customer 2001 Bound Owner Self-Custody + Instant `deposit()` & Stellar Wallets Kit)**
+  Customers aren't trapped either. Customer 2001 binds their own owner key and locks out the operator for self-custody. And anyone can pay instantly via `deposit()`, or sign a W-address transfer from Freighter, xBull, or Albedo with Stellar Wallets Kit.
+
+- **1:04 – 1:13 (Verified Stats & Closing)**
+  One contract. Unlimited deposit addresses. Ninety-six tests, Sigstore-attested Wasm, and live on Stellar testnet today. Try Wharf right now.
