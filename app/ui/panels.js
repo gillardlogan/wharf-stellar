@@ -40,8 +40,8 @@ export function initPanels({ info, config, getWharf, shared }) {
     return '<table class="proof"><thead><tr><th>Token</th><th class="num">Held by the contract</th><th class="num">Owed to customers</th><th class="num">Surplus</th><th></th></tr></thead><tbody>' +
       reserves.map((r) => {
         const ok = BigInt(r.held) >= BigInt(r.owed);
-        return "<tr><td>" + V.esc(codeOf(r.token)) + '</td><td class="num">' + V.esc(V.amount(r.held)) + '</td><td class="num">' + V.esc(V.amount(r.owed)) +
-          '</td><td class="num">' + V.esc(V.amount(r.surplus)) + '</td><td class="' + (ok ? "ok" : "bad") + '">' + (ok ? "✓ held ≥ owed" : "✗ short") + "</td></tr>";
+        return '<tr><td data-label="Token">' + V.esc(codeOf(r.token)) + '</td><td class="num" data-label="Held by the contract">' + V.esc(V.amount(r.held)) + '</td><td class="num" data-label="Owed to customers">' + V.esc(V.amount(r.owed)) +
+          '</td><td class="num" data-label="Surplus">' + V.esc(V.amount(r.surplus)) + '</td><td class="' + (ok ? "ok" : "bad") + '" data-label="Status">' + (ok ? "✓ held ≥ owed" : "✗ short") + "</td></tr>";
       }).join("") + "</tbody></table>";
   }
 
@@ -71,7 +71,7 @@ export function initPanels({ info, config, getWharf, shared }) {
         '<table class="proof"><thead><tr><th>Wharf</th><th>Simulated reserves (live)</th><th>Journal (recomputed in browser)</th></tr></thead><tbody>' +
         rows.map(({ w, res, err }) => {
           if (err || !res) {
-            return "<tr><td>" + contract(w.id, w.label) + '</td><td colspan="2" class="bad">' + V.esc(err || "failed") + "</td></tr>";
+            return '<tr><td data-label="Wharf">' + contract(w.id, w.label) + '</td><td colspan="2" class="bad">' + V.esc(err || "failed") + "</td></tr>";
           }
           const tokensHtml = res.reserves.length
             ? res.reserves.map((r) =>
@@ -84,7 +84,7 @@ export function initPanels({ info, config, getWharf, shared }) {
             ? '<span class="ok">✓ seq ' + V.esc(res.replayedSeq) + " · <code>" + V.esc(res.replayedHead.slice(0, 12)) + "…</code></span>" +
               (res.fullHistory && res.owedMatches ? ' <span class="mute">(full history)</span>' : ' <span class="mute">(post-upgrade)</span>')
             : '<span class="bad">✗ replay ' + V.esc(res.replayedSeq) + " vs on-chain " + V.esc(res.onChainSeq) + "</span>";
-          return "<tr><td>" + contract(w.id, w.label) + "</td><td>" + tokensHtml + "</td><td>" + jStatus + "</td></tr>";
+          return '<tr><td data-label="Wharf">' + contract(w.id, w.label) + '</td><td data-label="Simulated reserves (live)">' + tokensHtml + '</td><td data-label="Journal (recomputed in browser)">' + jStatus + "</td></tr>";
         }).join("") +
         "</tbody></table>";
     } catch (e) {
@@ -210,9 +210,9 @@ export function initPanels({ info, config, getWharf, shared }) {
       $("settleOut").innerHTML =
         '<table class="proof"><thead><tr><th>From</th><th>Credited at Business B</th><th class="num">Amount</th><th class="num">New balance</th></tr></thead><tbody>' +
         rows.map((r) =>
-          "<tr><td>Business A #" + V.esc(r.from) + "</td><td>Customer " + V.esc(r.toCustomer) + " at " + contract(r.toWharf, "Business B") +
-          ' <span class="mute mono">' + V.esc(V.short(depositAddress(r.toWharf, r.toCustomer), 5)) + '</span></td><td class="num">' +
-          V.esc(V.amount(r.amount)) + ' XLM</td><td class="num"><b>' +
+          '<tr><td data-label="From">Business A #' + V.esc(r.from) + '</td><td data-label="Credited at Business B">Customer '  + V.esc(r.toCustomer) + " at " + contract(r.toWharf, "Business B") +
+          ' <span class="mute mono">' + V.esc(V.short(depositAddress(r.toWharf, r.toCustomer), 5)) + '</span></td><td class="num" data-label="Amount">' +
+          V.esc(V.amount(r.amount)) + ' XLM</td><td class="num" data-label="New balance"><b>' +
           (r.creditedBalance !== null ? V.esc(V.amount(r.creditedBalance)) + " XLM" : "—") + "</b></td></tr>"
         ).join("") +
         "</tbody></table>";

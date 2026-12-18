@@ -97,25 +97,27 @@ export function initTry({ info, config, getWharf, refresh, getState }) {
   }
 
   /** After a W-address payment: decode the event, then wait for the keeper's credit. */
-  async function followW(log, wharfId, customer, sent, beforeBal) {
+  async function followW(log, wharfId, customer, sent, beforeBal, { quietWait = false } = {}) {
     const f = log.add("wait", "Reading the transfer event back from the ledger…");
     const t = await P.findTransfer(server, xlm.id, wharfId, sent.ledger, sent.hash);
     log.set(f, "done", "Transfer event decoded: <code>to</code> = Wharf contract " + V.esc(V.short(t.to, 4)) +
       ", <code>to_muxed_id</code> = <b>" + V.esc(t.toMuxedId) + "</b>, amount " + V.esc(V.amount(t.amount)) + " XLM. The network itself recorded which customer paid.");
     const known = info.wharfs.find((x) => x.id === wharfId).customers.includes(String(t.toMuxedId));
-    const k = log.add("wait", "Waiting for the keeper to credit customer " + V.esc(customer) + ". The keeper (Wharf's watcher) runs " + V.esc(config.keeper.every || "on a schedule") + ", so this can take a while. The money is already in the contract, attributed by the transfer event. You can leave this tab open, or use <b>Pay via deposit()</b> next time to be credited at once." + (await keeperLine()));
+    const k = quietWait ? null : log.add("wait", "Waiting for the keeper to credit customer " + V.esc(customer) + ". The keeper (Wharf's watcher) runs " + V.esc(config.keeper.every || "on a schedule") + ", so this can take a while. The money is already in the contract, attributed by the transfer event. You can leave this tab open, or use <b>Pay via deposit()</b> next time to be credited at once." + (await keeperLine()));
     const base = log;
     const waitStart = Date.now();
     const ok = await P.waitForRef(view, wharfId, t.ref, {
       everyMs: 10000,
-      onTick: (ms) => base.set(k, "wait", "Waiting for the keeper to credit customer " + V.esc(customer) + " · " + V.esc(V.elapsed(ms)) + " so far. If the keeper is between runs, the next one picks this up."),
+      onTick: (ms) => { if (k !== null) base.set(k, "wait", "Waiting for the keeper to credit customer " + V.esc(customer) + " · " + V.esc(V.elapsed(ms)) + " so far. If the keeper is between runs, the next one picks this up."); },
     });
     if (!known) return;
-    if (!ok) { log.set(k, "bad", "Not credited yet after 45 minutes; the keeper hasn't run since. The money is safe in the contract, attributed to customer " + V.esc(customer) + " by its transfer event, and is credited when the keeper runs again."); return; }
+    if (!ok) { if (k !== null) log.set(k, "bad", "Not credited yet after 45 minutes; the keeper hasn't run since. The money is safe in the contract, attributed to customer " + V.esc(customer) + " by its transfer event, and is credited when the keeper runs again."); return; }
     const st = await P.findSettlement(server, wharfId, sent.ledger, t.ref).catch(() => null);
     const after = await view(wharfId, "balance", [sv.u64(customer), sv.addr(xlm.id)]).catch(() => null);
-    log.set(k, "done", "Credited by the keeper" + (st ? " in " + tx(st.txHash) : "") + " (" + V.esc(V.elapsed(Date.now() - waitStart)) + " after the event was read): customer " + V.esc(customer) + " " +
-      (after !== null ? V.esc(V.amount(beforeBal)) + " → <b>" + V.esc(V.amount(after)) + " XLM</b>" : "credited") + ". The contract checked the credit was backed and the deposit hadn't been credited before.");
+    const creditedHtml = "Credited by the keeper" + (st ? " in " + tx(st.txHash) : "") + " (" + V.esc(V.elapsed(Date.now() - waitStart)) + " after the event was read): customer " + V.esc(customer) + " " +
+      (after !== null ? V.esc(V.amount(beforeBal)) + " → <b>" + V.esc(V.amount(after)) + " XLM</b>" : "credited") + ". The contract checked the credit was backed and the deposit hadn't been credited before.";
+    if (k !== null) log.set(k, "done", creditedHtml);
+    else if (quietWait) log.add("done", creditedHtml);
     refresh({ quiet: true });
     renderWallet();
     keeperLine();
@@ -192,7 +194,10 @@ export function initTry({ info, config, getWharf, refresh, getState }) {
       $("vsWOut").innerHTML = V.renderOutcome(true, "Customer " + V.esc(t.toMuxedId), "The transfer event carries <code>to_muxed_id = " + V.esc(t.toMuxedId) + "</code>, written by the network. The keeper credits it on its next run.");
       renderWallet();
       busy = false; setBusy(false);
-      await followW(wLog, wharfId, customer, sent2, before);
+      // Side-by-side panel: the result card already says the keeper credits on its
+      // next run, so don't add a second "Waiting for the keeper…" line under it.
+      // Show the keeper credit only once it has actually landed.
+      await followW(wLog, wharfId, customer, sent2, before, { quietWait: true });
     } catch (e) {
       active.add("bad", "Stopped: " + V.esc(e.message || e) + ". Try again.");
     } finally {

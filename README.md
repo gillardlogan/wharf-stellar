@@ -17,6 +17,10 @@ Wharf puts the per-customer ledger back on-chain, in one contract, with one free
 
 **Live demo (testnet, no install, pay a customer from your browser): https://gillardlogan.github.io/wharf-stellar/** · [74-second narrated video, ElevenLabs voice-over](docs/wharf-demo.mp4) ([transcript](docs/VIDEO_TRANSCRIPT.md)) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [on-chain features](docs/ONCHAIN.md) · [integrate in 10 lines](docs/INTEGRATION.md) · [security note](SECURITY.md) · [`@wharf/core`](packages/core) · [attested release `v0.3.0`](https://github.com/gillardlogan/wharf-stellar/releases/tag/v0.3.0)
 
+![Wharf cover: One contract. Unlimited deposit addresses. 150,000 XLM locked in base reserves for 100,000 accounts versus 0 XLM per-customer reserve with Wharf](docs/img/cover.png)
+
+<sub>Cover image for the DoraHacks BUIDL: [`docs/img/cover.png`](docs/img/cover.png) (1280×640), ready to upload.</sub>
+
 ![Wharf live demo: two-business testnet sandbox deploying Business A & B, atomic settle(), prove_reserves(), and customer 2001 owner lock](docs/wharf-demo.gif)
 
 Built for Stellar Hacks: Full Orbit (December 2026). **Testnet only. Not audited.** Built with AI assistance (see the end of this file).

@@ -105,3 +105,9 @@ Wharf was designed and written with the help of an AI coding assistant during th
 ## License
 
 Apache-2.0
+
+## Cover image
+
+![Wharf cover: One contract. Unlimited deposit addresses.](img/cover.png)
+
+`docs/img/cover.png` (1280×640) is the ready-to-upload DoraHacks BUIDL cover image.
