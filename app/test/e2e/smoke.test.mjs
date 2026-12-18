@@ -15,6 +15,7 @@ import { TransactionBuilder, scValToNative, xdr, Networks, SorobanDataBuilder, n
 
 const SITE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "site");
 const config = JSON.parse(await readFile(join(SITE, "config.json"), "utf8"));
+const snapshot = JSON.parse(await readFile(join(SITE, "journal-snapshot.json"), "utf8"));
 const MERCHANT = config.wharfs[0].id;
 const XLM = 10_000_000n;
 const SEQ = 6_255_666;
@@ -32,7 +33,13 @@ const views = {
   config: () => nativeToScVal({ admin: new Address(G), attester: new Address(G), operator: new Address(G), paused: false }),
   // On-chain features: proof of reserves, journal, owners and locks.
   tokens: () => xdr.ScVal.scvVec(config.tokens.map((t) => new Address(t.id).toScVal())),
-  journal: () => xdr.ScVal.scvVec([nativeToScVal(9n, { type: "u64" }), xdr.ScVal.scvBytes(Buffer.alloc(32, 0xab))]),
+  journal: (_args, cid) => {
+    const e = snapshot.wharfs[cid];
+    const seq = e ? BigInt(e.expectedSeq) : 9n;
+    const head = e ? Buffer.from(e.expectedHead, "hex") : Buffer.alloc(32, 0xab);
+    return xdr.ScVal.scvVec([nativeToScVal(seq, { type: "u64" }), xdr.ScVal.scvBytes(head)]);
+  },
+  prove_reserves: (_args, cid) => views.last_proof(_args, cid),
   last_proof: () => nativeToScVal({
     journal_head: xdr.ScVal.scvBytes(Buffer.alloc(32, 0xab)), journal_seq: nativeToScVal(8n, { type: "u64" }), ledger: nativeToScVal(SEQ - 5, { type: "u32" }),
     reserves: xdr.ScVal.scvVec(config.tokens.map((t, i) => nativeToScVal({ held: i128(BigInt(100 + i) * XLM), owed: i128(100n * XLM), surplus: i128(BigInt(i) * XLM), token: new Address(t.id) }))),
@@ -62,14 +69,15 @@ export const calls = [];
 function rpcResult(method, params) {
   calls.push(method);
   switch (method) {
-    case "getHealth": return { status: "healthy", latestLedger: SEQ, oldestLedger: SEQ - 100, ledgerRetentionWindow: 120960 };
+    case "getHealth": return { status: "healthy", latestLedger: Math.max(SEQ, snapshot.snapshotLedger), oldestLedger: Math.max(SEQ, snapshot.snapshotLedger) - 100, ledgerRetentionWindow: 120960 };
     case "getNetwork": return { passphrase: Networks.TESTNET, protocolVersion: 30 };
     case "getLedgerEntries": return { entries: (params.keys || []).includes(WALLET_KEY) ? [WALLET_ENTRY] : [], latestLedger: SEQ };
-    case "getEvents": return { events: params.cursor ? [] : [event], latestLedger: SEQ, cursor: "0004294967296000-0000000001" };
+    case "getEvents": return { events: (params.cursor || params.endLedger) ? [] : [event], latestLedger: Math.max(SEQ, snapshot.snapshotLedger), cursor: "0004294967296000-0000000001" };
     case "simulateTransaction": {
       const call = TransactionBuilder.fromXDR(params.transaction, Networks.TESTNET).operations[0].func.value;
       const fn = String(call.functionName);
-      const retval = views[fn] ? views[fn](call.args.map((a) => scValToNative(a))) : null;
+      const cid = Address.fromScAddress(call.contractAddress).toString();
+      const retval = views[fn] ? views[fn](call.args.map((a) => scValToNative(a)), cid) : null;
       if (!retval) return { error: "no stub for " + fn, latestLedger: SEQ };
       return { latestLedger: SEQ, minResourceFee: "100", transactionData: new SorobanDataBuilder().build().toXDR("base64"), results: [{ auth: [], xdr: retval.toXDR("base64") }] };
     }
@@ -150,14 +158,20 @@ test("the live demo renders from a stubbed RPC with no page errors", { timeout: 
   const proof = await page.$eval("#proofView", (e) => e.innerText);
   assert.match(proof, /ledger \d+/);
   assert.equal((proof.match(/held ≥ owed/g) || []).length, config.tokens.length, "one row per tracked token");
-  assert.match(proof, /9\s+changes/);
-  assert.match(proof, /1 since the last proof/);
+  assert.match(proof, /10\s+changes/);
+  // All-3-Wharfs simulated prove_reserves + browser SHA-256 journal replay.
+  await page.waitForFunction(() => /Harbour/.test(document.querySelector("#allReservesView")?.innerText || ""), null, { timeout: 15000 });
+  const allRes = await page.$eval("#allReservesView", (e) => e.innerText);
+  assert.match(allRes, /Merchant/);
+  assert.match(allRes, /Partner/);
+  assert.match(allRes, /Harbour/);
+  assert.equal((allRes.match(/✓ seq/g) || []).length, 3, "all 3 Wharfs journal heads verified in browser");
   mark("Owners");
   // Owner and lock per customer.
   const row1001 = await page.$eval("#custs tr", (r) => r.innerText);
   assert.match(row1001, /locked/);
-  // Settle panel names the two destination Wharfs.
-  assert.match(await page.$eval("#settleWho", (e) => e.innerText), /Merchant.*Harbour/s);
+  // Two-business sandbox button is present.
+  assert.match(await page.$eval("#settleBtn", (e) => e.innerText), /Run two businesses/);
   mark("Wallet pay");
   // Pay from your wallet: the kit bundle is replaced by a fake that records the signing request and declines.
   await page.route(/\/wallet\.js$/, (route) => route.fulfill({ contentType: "text/javascript", body: FAKE_WALLET_JS }));

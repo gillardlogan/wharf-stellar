@@ -11,7 +11,8 @@
       "customers": [
         "1001",
         "1002",
-        "1003"
+        "1003",
+        "2001"
       ]
     },
     {
@@ -55,7 +56,7 @@
     },
     {
       "tx": "1302a7a4670c7b9b78b50712013a249ce7d5c85baffb316743dbce0e52f607c0",
-      "what": "One atomic batch pays an exchange user (M\u2026) and the partner's customer 55 (W\u2026)"
+      "what": "One atomic batch pays an exchange user (M…) and the partner's customer 55 (W…)"
     },
     {
       "tx": "3e968192e12a3c6e209c9073ad9dce63be5cb124c116ca220e1dcdff0cce2b57",
