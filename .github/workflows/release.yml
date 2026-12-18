@@ -1,0 +1,62 @@
+name: Release & Build Attestation (SEP-55)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.3.0)"
+        required: true
+        default: "v0.3.0"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    name: Build, verify sha256, attest and publish wasm
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install pinned Rust toolchain (rust-toolchain.toml)
+        run: |
+          rustup show
+          rustup target add wasm32v1-none
+
+      - name: Install stellar-cli 30.0.1
+        run: |
+          curl -fsSL https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /usr/local/bin
+          stellar --version
+
+      - name: Build contract wasm reproducibly and verify sha256
+        run: |
+          stellar contract build --manifest-path contracts/wharf/Cargo.toml --out-dir dist-wasm
+          BUILT=$(sha256sum dist-wasm/wharf.wasm | awk '{print $1}')
+          COMMITTED=$(sha256sum app/wasm/wharf.wasm | awk '{print $1}')
+          echo "Built:     $BUILT"
+          echo "Committed: $COMMITTED"
+          test "$BUILT" = "$COMMITTED"
+          sha256sum dist-wasm/wharf.wasm | sed 's|dist-wasm/||' > dist-wasm/SHA256SUMS.txt
+
+      - name: Generate GitHub Build Provenance Attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist-wasm/wharf.wasm
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          HASH=$(awk '{print $1}' dist-wasm/SHA256SUMS.txt)
+          NOTES=$(printf "Reproducible Soroban wasm build for Wharf.\n\n- **Contract wasm sha256:** `%s`\n- **Toolchain:** `rust-toolchain.toml` (rustc 1.100.1) + `stellar-cli` 30.0.1\n- **Verify provenance:** `gh attestation verify wharf.wasm -R ${{ github.repository }}`\n- **Live testnet contracts running this exact wasm:**\n  - Merchant: `CA7ITZC7MRUPDNAFSM6VIMVUE54KMSW5JNZFLI3ZV4M5APWYNZ3EU5YQ`\n  - Partner: `CBELQDJSYQ6M2TZWDVKCSLCNACMQMBVCVRVUJXYMQ257G7DLMZMRLJ7R`\n  - Harbour: `CCFGZH2FHFYD6FBAYCZIX76K33MC3TMCQVV7PALIAGY72WBSDX6KTR25`\n" "$HASH")
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist-wasm/wharf.wasm dist-wasm/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" dist-wasm/wharf.wasm dist-wasm/SHA256SUMS.txt --title "Wharf $TAG (wasm ${HASH:0:8})" --notes "$NOTES"
+          fi
