@@ -3,3 +3,4 @@ node_modules/
 app/.env
 app/data/
 .DS_Store
+packages/core/node_modules

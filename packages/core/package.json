@@ -1,0 +1,32 @@
+{
+  "name": "@wharf/core",
+  "version": "0.1.0",
+  "description": "Protocol 30 (CAP-84) W-address helpers, Soroban Wharf client, and SHA-256 balance journal verifier for Stellar.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "README.md",
+    "examples"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "peerDependencies": {
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gillardlogan/wharf-stellar.git",
+    "directory": "packages/core"
+  }
+}
