@@ -15,9 +15,9 @@ Wharf puts the per-customer ledger back on-chain, in one contract, with one free
 - **`settle()`: one atomic payment across businesses.** One transaction, one operator signature, up to 10 legs: each leg debits a customer here and credits a customer at *another* Wharf (another business) through that Wharf's own `deposit()`. Every leg lands, credited, or none does. [Testnet tx](docs/TESTNET_EVIDENCE.md#owner-withdrawal-cross-wharf-settlement-and-proof-of-reserves-branch-featonchain-15-dec-2026-about-16351650-nzdt).
 - **`prove_reserves()`: anyone can check the books.** No key needed. For every token it checks held ≥ owed, records the result and emits it with the head of a sha256 journal of every balance change, so an outsider can replay the events and rebuild every customer's balance.
 
-**Live demo (testnet, no install, pay a customer from your browser): https://gillardlogan.github.io/wharf-stellar/** · [90-second video](docs/wharf-demo.mp4) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [on-chain features](docs/ONCHAIN.md) · [integrate in 10 lines](docs/INTEGRATION.md) · [security note](SECURITY.md)
+**Live demo (testnet, no install, pay a customer from your browser): https://gillardlogan.github.io/wharf-stellar/** · [72-second video](docs/wharf-demo.mp4) · [testnet evidence](docs/TESTNET_EVIDENCE.md) · [on-chain features](docs/ONCHAIN.md) · [integrate in 10 lines](docs/INTEGRATION.md) · [security note](SECURITY.md)
 
-![Wharf live demo: typing customer IDs gives each one its own W address on the same contract](docs/wharf-demo.gif)
+![Wharf live demo: two-business testnet sandbox deploying Business A & B, atomic settle(), prove_reserves(), and customer 2001 owner lock](docs/wharf-demo.gif)
 
 Built for Stellar Hacks: Full Orbit (December 2026). **Testnet only. Not audited.** Built with AI assistance (see the end of this file).
 

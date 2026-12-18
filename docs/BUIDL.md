@@ -14,7 +14,7 @@ One contract, a million deposit addresses, no memos: every customer gets their o
 
 - Live demo (testnet, nothing to install; pay a customer from a throwaway browser wallet): https://gillardlogan.github.io/wharf-stellar/
 - Source code: https://github.com/gillardlogan/wharf-stellar
-- 90-second video: https://github.com/gillardlogan/wharf-stellar/blob/main/docs/wharf-demo.mp4
+- 72-second narrated video (local TTS + burned-in captions): https://github.com/gillardlogan/wharf-stellar/blob/main/docs/wharf-demo.mp4
 - Testnet evidence: https://github.com/gillardlogan/wharf-stellar/blob/main/docs/TESTNET_EVIDENCE.md
 - On-chain features (settle, proof of reserves, owners): https://github.com/gillardlogan/wharf-stellar/blob/main/docs/ONCHAIN.md
 - Integrate in 10 lines: https://github.com/gillardlogan/wharf-stellar/blob/main/docs/INTEGRATION.md
